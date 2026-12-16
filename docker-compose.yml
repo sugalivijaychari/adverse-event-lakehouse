@@ -1,0 +1,46 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: aelake
+      POSTGRES_USER: aelake
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-aelake-local}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aelake -d aelake"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+    # No published port: only the api container can reach the database.
+
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://aelake:${POSTGRES_PASSWORD:-aelake-local}@db:5432/aelake
+      ANALYST_PASSWORD: ${ANALYST_PASSWORD:-analyst-local}
+      ANALYST_DATABASE_URL: postgresql://analyst:${ANALYST_PASSWORD:-analyst-local}@db:5432/aelake
+      EXTRACTOR: ${EXTRACTOR:-rules}
+      AWS_REGION: ${AWS_REGION:-ap-south-1}
+      BEDROCK_MODEL_ID: ${BEDROCK_MODEL_ID:-in.anthropic.claude-haiku-4-5-20251001-v1:0}
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"   # API docs at http://localhost:8000/docs (localhost only)
+    restart: unless-stopped
+
+  web:
+    build: ./frontend
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  pgdata:

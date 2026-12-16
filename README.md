@@ -131,6 +131,11 @@ user-data installs Docker and runs the compose stack. A systemd timer redeploys 
 the `develop` branch moves (pull-based, GitOps style), so the instance has **no SSH key and no admin
 port**. Secrets are generated on the instance at first boot and never stored in git.
 
+Viewers reach it over HTTPS at **https://ae-lakehouse.vijay.one**: a CloudFront distribution with an ACM
+certificate (us-east-1, DNS-validated) terminates TLS, redirects HTTP to HTTPS, disables caching (every
+request is dynamic) and forwards to the instance over HTTP. The domain's DNS has two CNAME records: one
+that proves the name for the certificate, and one that points the name at the distribution.
+
 ## Databricks
 
 See [`databricks/`](databricks/README.md): the same medallion pipeline on Delta Lake

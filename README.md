@@ -8,7 +8,7 @@ relational database**, using a **Medallion (Bronze → Silver → Gold)** pipeli
 > All data in this repository is synthetic and every product name is fictional.
 
 **Stack:** Python · FastAPI · PostgreSQL 16 · React (Vite) · Docker Compose · AWS EC2 (ap-south-1) ·
-Amazon Bedrock (optional LLM extraction) · Databricks (Delta Lake, Auto Loader, MERGE, Change Data Feed, Lakeflow)
+Amazon Bedrock (optional LLM extraction) · Databricks (SQL Statement API, Delta Lake, Auto Loader, MERGE, Change Data Feed, Lakeflow)
 
 ---
 
@@ -85,6 +85,13 @@ flowchart LR
   serious), identity fields (product, event, patient initials) are only gap-filled, late reports only fill gaps.
 * **Out of the pipeline:** `GET /api/changes?since=<watermark>` is a query-based CDC feed of every
   Gold version — what a downstream consumer (e.g. a Databricks job) would poll.
+* **App → Databricks:** the **Sync changes to Databricks** button (Dashboard tab, `POST /api/databricks/sync`)
+  sends every Gold version created or closed since the last watermark (`ops.sync_state`) to a serverless SQL
+  warehouse through the **SQL Statement Execution API**: the rows travel as one JSON *parameter* (no SQL
+  string-building) and are `MERGE`d into the Delta table `workspace.ae_lakehouse.app_gold_case_history`
+  (Change Data Feed on) keyed by `(case_id, version)`. A small overlap window re-sends borderline rows and
+  MERGE makes that harmless: pressing the button twice inserts nothing. *Full refresh* adds
+  `WHEN NOT MATCHED BY SOURCE THEN DELETE` to mirror the app exactly.
 * **On Databricks:** the notebook uses Delta `MERGE` + **Change Data Feed** (`table_changes`), and
   the Lakeflow version uses `APPLY CHANGES … STORED AS SCD TYPE 2` (`AUTO CDC` in newer releases).
 * **Production upgrade:** log-based CDC from the database WAL with Debezium or AWS DMS instead of polling.
@@ -129,6 +136,19 @@ port**. Secrets are generated on the instance at first boot and never stored in 
 See [`databricks/`](databricks/README.md): the same medallion pipeline on Delta Lake
 (Auto Loader incremental ingestion, quarantine, SCD2 with window functions, `MERGE`, Change Data
 Feed, time travel) and a Lakeflow Declarative Pipelines version with expectations and `APPLY CHANGES`.
+
+Querying what the app pushed (Databricks SQL editor):
+
+```sql
+SELECT case_id, version, outcome, is_serious, valid_from, valid_to, is_current
+FROM workspace.ae_lakehouse.app_gold_case_history ORDER BY case_id, version;
+
+DESCRIBE HISTORY workspace.ae_lakehouse.app_gold_case_history;          -- one MERGE per sync
+SELECT * FROM table_changes('workspace.ae_lakehouse.app_gold_case_history', 1);  -- Change Data Feed
+```
+
+To enable the sync, set `DATABRICKS_HOST`, `DATABRICKS_TOKEN` and `DATABRICKS_WAREHOUSE_ID` in `.env`
+(see `.env.example`).
 
 ## Design decisions
 

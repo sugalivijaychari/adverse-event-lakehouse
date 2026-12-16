@@ -18,3 +18,8 @@ dist/
 Thumbs.db
 .vscode/
 .idea/
+
+# Local Databricks / MCP config (may reference credentials)
+.databrickscfg
+.mcp.json
+*.local.txt

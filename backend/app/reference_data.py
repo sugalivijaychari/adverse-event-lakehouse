@@ -116,4 +116,9 @@ def normalise_country(value: str | None) -> str | None:
     if not value:
         return None
     key = value.strip().strip(".").lower()
-    return COUNTRY_ALIASES.get(key) or CITY_TO_COUNTRY.get(key) or value.strip().title()
+    known = COUNTRY_ALIASES.get(key) or CITY_TO_COUNTRY.get(key)
+    if not known and "," in key:  # "Hyderabad, India": the most specific known part wins
+        parts = [part.strip() for part in key.split(",")]
+        known = next((COUNTRY_ALIASES.get(x) or CITY_TO_COUNTRY.get(x)
+                      for x in reversed(parts) if COUNTRY_ALIASES.get(x) or CITY_TO_COUNTRY.get(x)), None)
+    return known or value.strip().title()

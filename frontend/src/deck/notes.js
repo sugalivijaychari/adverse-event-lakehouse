@@ -19,7 +19,7 @@ export const NOTES = {
   architecture: [
     'Physically it is small on purpose: a React UI, nginx, one FastAPI service, and PostgreSQL, all in Docker Compose on one EC2 host.',
     'The pipeline is plain Python inside the API: parse, extract, validate, merge. Each report is processed in one database transaction. The medallion layers are PostgreSQL schemas: bronze, silver, gold, plus ops for the audit trail and sync state.',
-    'Two things sit outside. Databricks receives Gold changes through its SQL Statement API. Amazon Bedrock can do LLM extraction, behind a circuit breaker; it is switched off in the demo, so everything you see comes from the rules extractor.',
+    'Two things sit outside. Databricks receives Gold changes through its SQL Statement API. Claude, through the Anthropic API, extracts the fields with structured output, behind a circuit breaker with the rules as fallback. Claude also powers the plain-English SQL box and the Ask AI assistant, both read-only and limited to 20 questions per session.',
   ],
   bronze: [
     'Bronze is about never losing anything and never processing anything twice.',
@@ -29,7 +29,7 @@ export const NOTES = {
   extractor: [
     'How does a rule-based extractor read free text? With four kinds of rule. Dictionaries: a product list maps a brand or generic name to the product and its therapeutic area, and an event list maps the reporter\'s own words to one standard term, so "GI bleeding", "black tarry stools" and "melaena" all become gastrointestinal haemorrhage. A diagnosis wins over a symptom.',
     'Patterns are regular expressions for fields with a shape: the case ID AE-2026-0142, dates, "67-year-old", "5 mg twice daily", initials, country, including city to country. Keywords decide seriousness and outcome: "admitted to hospital" is Hospitalization, "improving" is Recovering. And a negation check looks just before each keyword, so "not hospitalised" does not make a case serious.',
-    'Confidence is the share of the eleven key fields found. The trade-off: rules are deterministic, free and explainable, but they only know the words in their lists. An unknown drug name sends the report to quarantine instead of producing wrong data. That is the gap an LLM fills: it understands phrasing it has never seen, which is why the LLM path exists, behind a circuit breaker with the rules as its fallback.',
+    'Confidence is the share of the eleven key fields found. The trade-off: rules are deterministic, free and explainable, but they only know the words in their lists. An unknown drug name sends the report to quarantine instead of producing wrong data. That is the gap Claude fills: it understands phrasing it has never seen. In the live app Claude extracts first; its answer is mapped through these same dictionaries, every answer is cached by a hash of the text so a replay is reproducible, and if Claude fails the rules take over. On the 17 test documents Claude matched the rules on 15 and found more facts on the other 2.',
   ],
   silver: [
     'Silver turns text into fields. The default extractor is rules: regular expressions plus reference dictionaries for drug names and event terms. It also handles negation, so "not hospitalised" does not count as hospitalisation.',

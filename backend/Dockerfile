@@ -11,6 +11,8 @@ COPY backend/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY backend/app ./app
+# The AI assistant reads the README as part of its knowledge of the project.
+COPY README.md ./README.md
 COPY samples ./samples
 
 RUN useradd --create-home --uid 10001 appuser

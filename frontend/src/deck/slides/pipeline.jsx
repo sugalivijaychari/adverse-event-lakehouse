@@ -59,7 +59,7 @@ export function SilverSlide() {
       section="Silver"
       title="Silver: extract eleven fields, then check the rules"
       legend={['silver', 'gold', 'alert']}
-      caption="Rules first: deterministic, explainable and free. The optional LLM path falls back to rules through a circuit breaker."
+      caption="Claude extracts with structured output; the same dictionaries map its answer. If Claude fails, a circuit breaker hands over to the rules."
     >
       <Canvas height={430}>
         <Wires>
@@ -124,7 +124,7 @@ export function ExtractorSlide() {
       section="Silver · extraction"
       title="The rules extractor: dictionaries and patterns, no guessing"
       legend={['outside', 'silver', 'alert']}
-      caption="An LLM (Amazon Bedrock) can do the same job behind a circuit breaker. If it is slow, down or switched off, these rules take over."
+      caption="Claude does this job first. If it is slow, down or switched off, these rules take over, so the pipeline never stops."
     >
       <Canvas height={430}>
         <Wires>

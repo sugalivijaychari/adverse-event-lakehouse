@@ -5,8 +5,9 @@ const POLL_MS = 30_000
 
 const EXTRACTOR_LABELS = {
   rules: 'Rules',
+  claude: 'Claude + rules',
+  bedrock: 'Claude on Bedrock + rules',
   auto: 'Auto (LLM + rules)',
-  bedrock: 'LLM (Bedrock)',
 }
 
 /** Top-bar pill showing API/DB health and which extractor the backend uses. Polls every 30 s. */
@@ -55,7 +56,8 @@ export function HealthPill() {
   return (
     <span
       className={dbOk ? 'health-pill health-ok' : 'health-pill health-warn'}
-      title={`API ${health.status ?? 'ok'} · database ${dbOk ? 'connected' : 'unreachable'}`}
+      title={`API ${health.status ?? 'ok'} · database ${dbOk ? 'connected' : 'unreachable'}` +
+        (health.llm_model ? ` · LLM ${health.llm_model}, circuit ${health.llm_circuit}` : '')}
     >
       <span className="health-dot" />
       {dbOk ? 'API ok' : 'DB down'}

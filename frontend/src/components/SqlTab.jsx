@@ -4,8 +4,112 @@ import { useApi } from '../useApi.js'
 import { formatNumber } from '../format.js'
 import { PageHeader, RefreshButton } from './PageHeader.jsx'
 import { AsyncView, EmptyState, ErrorBox } from './Status.jsx'
+import { RichText } from './RichText.jsx'
 
 const DEFAULT_QUERY = 'SELECT 1 AS hello;'
+
+const ASK_SUGGESTIONS = [
+  'Which product has the most serious cases?',
+  'Show every version of case AE-2026-0143',
+  'How many tables and columns are in each schema?',
+  'Which serious cases must be reported soonest?',
+]
+
+/** Plain-English question -> Claude writes and runs read-only SQL -> answer + the query. */
+function AskCard({ onAnswer }) {
+  const usage = useApi(api.assistantUsage)
+  const [question, setQuestion] = useState('')
+  const [asking, setAsking] = useState(false)
+  const [answer, setAnswer] = useState(null)
+  const [error, setError] = useState(null)
+  const [left, setLeft] = useState(null)
+
+  const info = usage.data
+  if (info && !info.enabled) return null
+  const limit = info?.limit ?? 20
+  const remaining = left ?? info?.remaining?.sql
+
+  async function ask(text) {
+    const q = (text ?? question).trim()
+    if (!q || asking) return
+    setQuestion(q)
+    setAsking(true)
+    setError(null)
+    setAnswer(null)
+    try {
+      const res = await api.askSql(q)
+      setAnswer(res)
+      setLeft(res.remaining)
+      onAnswer(res)
+    } catch (err) {
+      setError(err.message)
+      if (err.status === 429) setLeft(0)
+    } finally {
+      setAsking(false)
+    }
+  }
+
+  const failed = answer ? answer.queries.filter((x) => x.error).length : 0
+  return (
+    <section className="card ask-card">
+      <div className="card-header">
+        <div>
+          <h3 className="card-title">✨ Ask in plain English</h3>
+          <p className="card-subtitle">
+            Claude writes the SQL, runs it read-only and answers. The query lands in the editor below.
+          </p>
+        </div>
+        {remaining != null && (
+          <span className={remaining > 0 ? 'ask-quota' : 'ask-quota ask-quota-out'}>
+            {remaining} of {limit} questions left
+          </span>
+        )}
+      </div>
+      <form
+        className="ask-row"
+        onSubmit={(e) => {
+          e.preventDefault()
+          ask()
+        }}
+      >
+        <input
+          className="ask-input"
+          value={question}
+          onChange={(e) => setQuestion(e.target.value)}
+          placeholder="e.g. How many cases became serious after a follow-up?"
+          maxLength={1000}
+          aria-label="Question about the data"
+          disabled={remaining === 0}
+        />
+        <button type="submit" className="btn btn-primary" disabled={asking || !question.trim() || remaining === 0}>
+          {asking ? 'Thinking…' : 'Ask'}
+        </button>
+      </form>
+      {!answer && !asking && (
+        <div className="ask-chips">
+          {ASK_SUGGESTIONS.map((s) => (
+            <button key={s} type="button" className="chip" onClick={() => ask(s)} disabled={remaining === 0}>
+              {s}
+            </button>
+          ))}
+        </div>
+      )}
+      {asking && <p className="ask-status muted">Claude is writing and running the query…</p>}
+      {error && <ErrorBox error={error} title="Could not answer" />}
+      {answer && (
+        <div className="ask-answer">
+          <RichText text={answer.answer} />
+          <p className="ask-meta">
+            Claude · {(answer.latency_ms / 1000).toFixed(1)} s · {answer.queries.length}{' '}
+            {answer.queries.length === 1 ? 'query' : 'queries'} run
+            {failed > 0 && ` (fixed ${failed} that failed)`}
+            {answer.sql ? ' · the query is in the editor below' : ''}
+          </p>
+        </div>
+      )}
+    </section>
+  )
+}
 
 function Cell({ value }) {
   if (value === null || value === undefined) return <span className="null">NULL</span>
@@ -81,7 +185,15 @@ export default function SqlTab() {
     <div>
       <PageHeader
         title="SQL"
-        subtitle="Read-only SQL against the lakehouse tables in PostgreSQL. Pick an example or write your own."
+        subtitle="Read-only SQL against the lakehouse tables in PostgreSQL. Ask in plain English, pick an example or write your own."
+      />
+
+      <AskCard
+        onAnswer={(res) => {
+          if (res.sql) setQuery(res.sql)
+          setResult(res.result ?? null)
+          setError(null)
+        }}
       />
 
       <div className="sql-grid">

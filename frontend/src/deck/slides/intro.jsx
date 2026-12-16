@@ -223,7 +223,7 @@ export function ArchitectureSlide() {
         <Node at={[445, 140]} size={[345, 110]} tone="code" kicker="Pipeline" title="parse → extract → validate → merge" sub="one transaction per report" />
         <Node at={[425, 310]} size={[385, 110]} tone="store" title="PostgreSQL 16" sub="schemas bronze · silver · gold · ops; a read-only analyst role for the SQL console" />
         <Node at={[895, 50]} size={[257, 120]} tone="lake" kicker="Databricks" title="Serverless SQL warehouse" sub="Gold changes MERGEd into Delta" />
-        <Node at={[895, 230]} size={[257, 110]} tone="outside" kicker="Optional" title="Amazon Bedrock" sub="LLM extraction behind a circuit breaker; off in the demo" />
+        <Node at={[895, 230]} size={[257, 110]} tone="outside" kicker="AI" title="Claude (Anthropic API)" sub="Extraction behind a circuit breaker, plus the SQL and project assistant" />
       </Canvas>
     </Slide>
   )

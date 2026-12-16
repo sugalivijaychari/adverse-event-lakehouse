@@ -3,12 +3,16 @@
     pip install boto3
     python infra/deploy_ec2.py --admin-token <random-secret>
 
-Creates (idempotently): a security group allowing HTTP 80 only, and a t3.medium
-Ubuntu 24.04 instance whose user-data installs Docker and runs docker compose.
+Optional Databricks sync: set DATABRICKS_HOST, DATABRICKS_TOKEN and DATABRICKS_WAREHOUSE_ID
+in the environment first (the token is read from the environment, never from the command line).
+
+Creates (idempotently): a security group allowing HTTP 80 only, an Elastic IP (stable URL),
+and a t3.medium Ubuntu 24.04 instance whose user-data installs Docker and runs docker compose.
 No SSH key and no inbound admin port: the instance pulls new commits itself.
 Production version of this would be Terraform/CDK + ECS Fargate + RDS/Aurora.
 """
 import argparse
+import os
 from pathlib import Path
 
 import boto3
@@ -46,7 +50,10 @@ def main():
     user_data = (Path(__file__).with_name("ec2-user-data.sh").read_text()
                  .replace("__ADMIN_TOKEN__", args.admin_token)
                  .replace("__REPO_URL__", args.repo_url)
-                 .replace("__BRANCH__", args.branch))
+                 .replace("__BRANCH__", args.branch)
+                 .replace("__DATABRICKS_HOST__", os.getenv("DATABRICKS_HOST", ""))
+                 .replace("__DATABRICKS_TOKEN__", os.getenv("DATABRICKS_TOKEN", ""))
+                 .replace("__DATABRICKS_WAREHOUSE_ID__", os.getenv("DATABRICKS_WAREHOUSE_ID", "")))
     ami = ssm.get_parameter(Name=AMI_PARAM)["Parameter"]["Value"]
     inst = ec2.run_instances(
         ImageId=ami, InstanceType=args.instance_type, MinCount=1, MaxCount=1,
@@ -59,8 +66,18 @@ def main():
     )["Instances"][0]
     iid = inst["InstanceId"]
     ec2.get_waiter("instance_running").wait(InstanceIds=[iid])
-    desc = ec2.describe_instances(InstanceIds=[iid])["Reservations"][0]["Instances"][0]
-    print(f"instance {iid} running; app will be at http://{desc.get('PublicIpAddress')}/ in ~5 minutes")
+
+    # Stable public address: reuse the project's Elastic IP (moves it from any older instance).
+    eips = ec2.describe_addresses(Filters=[{"Name": "tag:Project", "Values": ["aelake"]}])["Addresses"]
+    if eips:
+        alloc = eips[0]["AllocationId"]
+    else:
+        alloc = ec2.allocate_address(Domain="vpc", TagSpecifications=[{
+            "ResourceType": "elastic-ip",
+            "Tags": [{"Key": "Name", "Value": NAME}, {"Key": "Project", "Value": "aelake"}]}])["AllocationId"]
+    ec2.associate_address(AllocationId=alloc, InstanceId=iid, AllowReassociation=True)
+    ip = ec2.describe_addresses(AllocationIds=[alloc])["Addresses"][0]["PublicIp"]
+    print(f"instance {iid} running; app will be at http://{ip}/ in ~5 minutes")
 
 
 if __name__ == "__main__":

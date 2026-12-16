@@ -1,7 +1,8 @@
 #!/bin/bash
 # EC2 bootstrap (Ubuntu 24.04): install Docker, clone the repo, run the stack, and
 # install a pull-based deployer that redeploys whenever the tracked branch moves.
-# __ADMIN_TOKEN__, __REPO_URL__ and __BRANCH__ are substituted by infra/deploy_ec2.py.
+# __ADMIN_TOKEN__, __REPO_URL__, __BRANCH__ and the optional __DATABRICKS_*__ values are
+# substituted by infra/deploy_ec2.py (production: Secrets Manager + an instance role instead).
 set -euxo pipefail
 exec > >(tee -a /var/log/aelake-setup.log | logger -t aelake-setup -s 2>/dev/console) 2>&1
 
@@ -30,6 +31,9 @@ ADMIN_TOKEN=__ADMIN_TOKEN__
 EXTRACTOR=rules
 AWS_REGION=ap-south-1
 WEB_PORT=80
+DATABRICKS_HOST=__DATABRICKS_HOST__
+DATABRICKS_TOKEN=__DATABRICKS_TOKEN__
+DATABRICKS_WAREHOUSE_ID=__DATABRICKS_WAREHOUSE_ID__
 EOF
   chmod 600 "$APP_DIR/.env"
 fi

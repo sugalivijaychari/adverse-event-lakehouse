@@ -25,8 +25,9 @@
 --   4. Serverless is the only option on Free Edition. Click Run pipeline, then look at the graph
 --      (lineage), the expectation metrics on silver_ae_reports, and the SCD2 table.
 --
--- Status: reference implementation. It follows the documented SQL syntax but has not been run
--- end-to-end here; check the notes marked "VERIFY" if a release behaves differently.
+-- Status: tested on Databricks Free Edition (serverless, CURRENT channel) on 2026-12-16 with all 11
+-- landed files: Bronze 11, Silver 10, quarantine 1 (sample 08), Gold 5 cases - the same Gold state as
+-- notebook 01 and the PostgreSQL app, including the out-of-order follow-up for AE-2026-0199.
 -- All data is synthetic; product names are fictional.
 -- =====================================================================================================
 
@@ -314,8 +315,9 @@ WHERE size(dq_reasons) > 0;
 --   COLUMNS * EXCEPT (sha256) STORED AS SCD TYPE 2
 --   TRACK HISTORY ON * EXCEPT (file_name, ingested_at, received_date, report_type, report_order);
 --
--- VERIFY: when an initial report arrives after its follow-up, check that the follow-up version is
--- back-filled from the initial (IGNORE NULL UPDATES + out-of-order sequencing) in your release.
+-- Out-of-order arrival (tested): follow-up 09 lands before its initial report 10, yet SEQUENCE BY puts
+-- 10 first (v1, received 18 Nov) and 09 second (v2, 21 Nov); IGNORE NULL UPDATES keeps the fields
+-- that 09 does not mention (patient, product) from the initial report.
 -- -----------------------------------------------------------------------------------------------------
 CREATE OR REFRESH STREAMING TABLE gold_ae_case_history
 COMMENT 'SCD Type 2: every version of every case, with __START_AT / __END_AT validity.'

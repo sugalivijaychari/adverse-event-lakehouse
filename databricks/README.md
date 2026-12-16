@@ -5,7 +5,7 @@ These files run the app's medallion pipeline (Bronze -> Silver -> Gold, with fol
 | File | What it is |
 |---|---|
 | `01_medallion_ae_pipeline.py` | The notebook to run. It shows Auto Loader incremental ingestion into Bronze, dedup by content hash, Spark SQL extraction into Silver, ICH E2D data-quality rules with a quarantine table, an SCD Type 2 case history built with window functions, an idempotent Delta `MERGE`, Change Data Feed and time travel. |
-| `02_lakeflow_declarative_pipeline.sql` | A reference implementation of the same pipeline as Lakeflow Declarative Pipelines (formerly Delta Live Tables). It has streaming tables, expectations with a quarantine table, and `APPLY CHANGES` / `AUTO CDC ... STORED AS SCD TYPE 2`. Setup steps are in the file header. |
+| `02_lakeflow_declarative_pipeline.sql` | The same pipeline as Lakeflow Declarative Pipelines (formerly Delta Live Tables), tested on Free Edition serverless. It has streaming tables, expectations with a quarantine table, and `APPLY CHANGES` / `AUTO CDC ... STORED AS SCD TYPE 2`. Setup steps are in the file header. |
 
 ## Run it on Databricks Free Edition
 
@@ -41,3 +41,11 @@ If the serverless session restarts in the middle of the demo, run the Setup cell
 3. Walk through `02_lakeflow_declarative_pipeline.sql` to show how the declarative version replaces the hand-written steps.
 
 `batch = all` lands everything in one run. That is fine for a quick check, but the time-travel comparison then has only one load to show.
+
+## Tested on Databricks Free Edition (2026-12-16)
+
+| Run | Result |
+|---|---|
+| Notebook 01, `reset=true`, `batch=1` (serverless job, 156 s) | Bronze 7 · Silver 5 · quarantine 2 (08, 09) · Gold 4 cases · MERGE inserted 4, re-run 0 |
+| Notebook 01, `batch=2` (111 s) | Bronze 11 · quarantine 1 (09 healed) · Gold 5 cases, 8 versions · MERGE inserted 1, updated 2, re-run 0 · CDF shows pre/post images |
+| Pipeline 02 (serverless, 85 s) | Bronze 11 · Silver 10 · quarantine 1 · Gold 5 cases - same Gold state as notebook 01 and the app |

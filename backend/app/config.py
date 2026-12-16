@@ -22,6 +22,11 @@ class Settings:
         "BEDROCK_MODEL_ID", "in.anthropic.claude-haiku-4-5-20251001-v1:0"
     )
     admin_token: str = os.getenv("ADMIN_TOKEN", "")
+    # Optional: push Gold changes to Databricks via the SQL Statement Execution API.
+    databricks_host: str = os.getenv("DATABRICKS_HOST", "")
+    databricks_token: str = os.getenv("DATABRICKS_TOKEN", "")
+    databricks_warehouse_id: str = os.getenv("DATABRICKS_WAREHOUSE_ID", "")
+    databricks_schema: str = os.getenv("DATABRICKS_SCHEMA", "workspace.ae_lakehouse")
     samples_dir: Path = field(
         default_factory=lambda: Path(os.getenv("SAMPLES_DIR", str(_REPO_ROOT / "samples")))
     )

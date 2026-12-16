@@ -136,6 +136,16 @@ CREATE TABLE IF NOT EXISTS ops.pipeline_events (
 );
 CREATE INDEX IF NOT EXISTS ix_pipeline_events_doc ON ops.pipeline_events (doc_id);
 
+-- Watermark for pushing Gold changes to downstream targets (e.g. Databricks Delta).
+CREATE TABLE IF NOT EXISTS ops.sync_state (
+    target          TEXT        PRIMARY KEY,
+    watermark       TIMESTAMPTZ,            -- highest valid_from/valid_to already sent
+    last_synced_at  TIMESTAMPTZ,
+    last_rows       INTEGER,
+    last_status     TEXT,
+    last_message    TEXT
+);
+
 -- ----------------------------------------------------------- GOLD VIEWS ----
 CREATE OR REPLACE VIEW gold.v_case_summary AS
 SELECT c.*, p.therapeutic_area

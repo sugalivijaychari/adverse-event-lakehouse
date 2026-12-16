@@ -8,6 +8,7 @@ import { ChartCard, Legend } from './charts/ChartParts.jsx'
 import { HorizontalBarChart } from './charts/HorizontalBarChart.jsx'
 import { ColumnChart } from './charts/ColumnChart.jsx'
 import { LayerFunnel } from './charts/LayerFunnel.jsx'
+import DatabricksSyncCard from './DatabricksSyncCard.jsx'
 
 // Two series, same colors in both charts: "all cases" vs the "serious" subset.
 // (Categorical slots 1 and 2 of the validated chart palette, see styles.css.)
@@ -231,6 +232,9 @@ export default function DashboardTab() {
         <RefreshButton onClick={metrics.reload} loading={metrics.loading} />
       </PageHeader>
       <AsyncView state={metrics}>{(m) => <DashboardBody metrics={m} />}</AsyncView>
+      <div style={{ marginTop: 24 }}>
+        <DatabricksSyncCard />
+      </div>
     </div>
   )
 }

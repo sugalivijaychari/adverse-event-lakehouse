@@ -10,7 +10,7 @@ from pathlib import PurePath
 from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
 from pydantic import BaseModel
 
-from . import read_api, sql_console
+from . import databricks_sync, read_api, sql_console
 from .config import settings
 from .db import init_db, pool
 from .extraction.llm import breaker
@@ -97,6 +97,7 @@ def reset_everything(x_admin_token: str | None = Header(None)):
             "TRUNCATE gold.ae_case, gold.ae_case_history, gold.dim_product, silver.ae_reports, "
             "silver.quarantine, bronze.raw_documents, ops.pipeline_events RESTART IDENTITY"
         )
+    databricks_sync.reset_watermark()
     return {"status": "reset"}
 
 
@@ -159,3 +160,18 @@ def run_sql(req: SqlRequest):
         return sql_console.run_query(req.query)
     except sql_console.QueryError as exc:
         raise HTTPException(400, str(exc)) from exc
+
+
+# -------------------------------------------------------------- Databricks ----
+@app.get("/api/databricks/status")
+def databricks_status():
+    return databricks_sync.status()
+
+
+@app.post("/api/databricks/sync")
+def databricks_push(full_refresh: bool = False):
+    """Push Gold changes since the last watermark into a Delta table (MERGE)."""
+    try:
+        return databricks_sync.sync(full_refresh=full_refresh)
+    except databricks_sync.DatabricksError as exc:
+        raise HTTPException(409 if "wait" in str(exc) or "already" in str(exc) else 502, str(exc)) from exc

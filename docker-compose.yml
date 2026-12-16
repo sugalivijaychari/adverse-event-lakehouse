@@ -27,6 +27,10 @@ services:
       AWS_REGION: ${AWS_REGION:-ap-south-1}
       BEDROCK_MODEL_ID: ${BEDROCK_MODEL_ID:-in.anthropic.claude-haiku-4-5-20251001-v1:0}
       ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+      DATABRICKS_HOST: ${DATABRICKS_HOST:-}
+      DATABRICKS_TOKEN: ${DATABRICKS_TOKEN:-}
+      DATABRICKS_WAREHOUSE_ID: ${DATABRICKS_WAREHOUSE_ID:-}
+      DATABRICKS_SCHEMA: ${DATABRICKS_SCHEMA:-workspace.ae_lakehouse}
     depends_on:
       db:
         condition: service_healthy

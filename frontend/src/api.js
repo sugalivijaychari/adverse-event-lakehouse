@@ -91,4 +91,9 @@ export const api = {
   // SQL console
   sqlExamples: () => request('/sql/examples'),
   runSql: (query) => postJson('/sql', { query }),
+
+  // Databricks (Gold -> Delta, watermark CDC)
+  databricksStatus: () => request('/databricks/status'),
+  databricksSync: (fullRefresh = false) =>
+    postJson(`/databricks/sync${fullRefresh ? '?full_refresh=true' : ''}`),
 }

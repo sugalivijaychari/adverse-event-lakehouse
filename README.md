@@ -101,7 +101,7 @@ flowchart LR
 Requires Docker.
 
 ```bash
-docker compose up -d --build          # UI on http://localhost:8080, API docs on http://localhost:8000/docs
+docker compose up -d --build          # UI on http://localhost:8080, API docs on http://localhost:8080/api/docs
 ```
 
 Then open the **Ingest** tab and click the sample documents in order (01 → 10), or run the scripted demo:
@@ -110,6 +110,8 @@ Then open the **Ingest** tab and click the sample documents in order (01 → 10)
 ADMIN_TOKEN=local-test docker compose up -d --build
 python scripts/smoke_test.py http://localhost:8000 --reset-token local-test   # 25 end-to-end checks
 ```
+
+A 15-slide walkthrough of the design is built into the app: click **▶ Presentation** in the header, or open `/#/deck`. Arrow keys move between slides, **N** shows the speaker notes and **F** goes full screen.
 
 Each sample has a **View** button that shows the original file (the email, the call note, the PDF itself) and the text the pipeline will read, before you ingest it.
 
@@ -166,7 +168,7 @@ To enable the sync, set `DATABRICKS_HOST`, `DATABRICKS_TOKEN` and `DATABRICKS_WA
 ## Design decisions
 
 * **FastAPI over Django for the ingestion API** — async-friendly, Pydantic validation, automatic
-  OpenAPI docs at `/docs`. Django (with its admin) would be the natural choice for a case-review
+  OpenAPI docs at `/api/docs`. Django (with its admin) would be the natural choice for a case-review
   back office for safety reviewers on top of the same Gold tables.
 * **Plain SQL, no ORM** — the pipeline is SQL-heavy (`MERGE`, partial unique indexes, `FOR UPDATE`,
   window functions); writing it directly keeps it visible and tunable.

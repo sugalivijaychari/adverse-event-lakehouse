@@ -122,6 +122,27 @@ def metrics() -> dict:
                 "SELECT outcome, COUNT(*) AS cases FROM gold.ae_case GROUP BY outcome ORDER BY cases DESC"
             ).fetchall(),
             "layer_counts": layer_counts,
+            # Serious cases and their 15-day expedited due date, most urgent first.
+            "regulatory_clock": conn.execute(
+                """
+                SELECT case_id, suspect_drug, event_pt, serious_since, expedited_due_date,
+                       expedited_due_date - CURRENT_DATE AS days_left
+                FROM gold.v_regulatory_clock
+                WHERE is_serious
+                ORDER BY expedited_due_date, case_id
+                LIMIT 8
+                """
+            ).fetchall(),
+            # The audit trail's newest entries, for the "latest activity" panel.
+            "latest_events": conn.execute(
+                """
+                SELECT e.event_id, e.doc_id, d.file_name, e.stage, e.status, e.message, e.created_at
+                FROM ops.pipeline_events e
+                LEFT JOIN bronze.raw_documents d ON d.doc_id = e.doc_id
+                ORDER BY e.event_id DESC
+                LIMIT 8
+                """
+            ).fetchall(),
         }
 
 

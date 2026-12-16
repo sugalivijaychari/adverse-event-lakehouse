@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { HealthPill } from './components/HealthPill.jsx'
 import ArchitectureTab from './components/ArchitectureTab.jsx'
 import IngestTab from './components/IngestTab.jsx'
@@ -7,6 +7,8 @@ import CasesTab from './components/CasesTab.jsx'
 import QuarantineTab from './components/QuarantineTab.jsx'
 import DashboardTab from './components/DashboardTab.jsx'
 import SqlTab from './components/SqlTab.jsx'
+import DeckView from './deck/DeckView.jsx'
+import { DECK_ROUTE } from './deck/useDeck.js'
 
 const TABS = [
   { id: 'architecture', label: 'Architecture' },
@@ -20,7 +22,23 @@ const TABS = [
 
 const MAX_RECENT_RESULTS = 10
 
+/** The presentation lives at #/deck (works on any static host, no router needed). */
+function useHash() {
+  const [hash, setHash] = useState(window.location.hash)
+  useEffect(() => {
+    const onChange = () => setHash(window.location.hash)
+    window.addEventListener('hashchange', onChange)
+    return () => window.removeEventListener('hashchange', onChange)
+  }, [])
+  return hash
+}
+
 export default function App() {
+  const hash = useHash()
+  return hash.startsWith(DECK_ROUTE) ? <DeckView /> : <Workspace />
+}
+
+function Workspace() {
   const [tab, setTab] = useState('architecture')
 
   // Selection lives here (not inside the tabs) so other tabs can link to a
@@ -50,7 +68,7 @@ export default function App() {
     setIngestResults((prev) => [entry, ...prev].slice(0, MAX_RECENT_RESULTS))
   }, [])
 
-  const nav = { openDocument, openCase }
+  const nav = { openDocument, openCase, goTo: setTab }
 
   return (
     <div className="app">
@@ -68,6 +86,9 @@ export default function App() {
         </div>
         <div className="topbar-right">
           <span className="synthetic-note">Synthetic demo data</span>
+          <a className="deck-link" href={DECK_ROUTE}>
+            ▶ Presentation
+          </a>
           <HealthPill />
         </div>
       </header>
@@ -96,7 +117,7 @@ export default function App() {
         )}
         {tab === 'cases' && <CasesTab selectedId={selectedCaseId} onSelect={setSelectedCaseId} nav={nav} />}
         {tab === 'quarantine' && <QuarantineTab nav={nav} />}
-        {tab === 'dashboard' && <DashboardTab />}
+        {tab === 'dashboard' && <DashboardTab nav={nav} />}
         {tab === 'sql' && <SqlTab />}
       </main>
     </div>

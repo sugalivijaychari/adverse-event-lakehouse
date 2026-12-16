@@ -1,6 +1,6 @@
 import { api } from '../api.js'
 import { useApi } from '../useApi.js'
-import { formatMonth, formatNumber, humanize } from '../format.js'
+import { formatDate, formatDateTime, formatMonth, formatNumber, humanize } from '../format.js'
 import { PageHeader, RefreshButton } from './PageHeader.jsx'
 import { AsyncView, EmptyState } from './Status.jsx'
 import { LayerDot } from './LayerPill.jsx'
@@ -9,6 +9,7 @@ import { HorizontalBarChart } from './charts/HorizontalBarChart.jsx'
 import { ColumnChart } from './charts/ColumnChart.jsx'
 import { LayerFunnel } from './charts/LayerFunnel.jsx'
 import DatabricksSyncCard from './DatabricksSyncCard.jsx'
+import { DECK_ROUTE } from '../deck/useDeck.js'
 
 // Two series, same colors in both charts: "all cases" vs the "serious" subset.
 // (Categorical slots 1 and 2 of the validated chart palette, see styles.css.)
@@ -19,7 +20,7 @@ const CASE_SERIES = [
 
 const percent = (part, whole) => (whole > 0 ? `${Math.round((part / whole) * 100)}%` : '—')
 
-function StatTile({ label, value, note, layer }) {
+function StatTile({ label, value, note, layer, action }) {
   return (
     <div className="stat-tile">
       <div className="stat-label">
@@ -28,7 +29,161 @@ function StatTile({ label, value, note, layer }) {
       </div>
       <div className="stat-value">{formatNumber(value ?? 0)}</div>
       {note && <div className="stat-note">{note}</div>}
+      {action && (
+        <button type="button" className="link stat-action" onClick={action.onClick}>
+          {action.label} →
+        </button>
+      )}
     </div>
+  )
+}
+
+/** Days until a due date ("YYYY-MM-DD"), counted in whole calendar days from today. */
+function dueBadge(daysLeft) {
+  if (daysLeft == null) return <span className="badge badge-neutral">—</span>
+  if (daysLeft < 0) return <span className="badge badge-danger">Overdue {-daysLeft} d</span>
+  if (daysLeft === 0) return <span className="badge badge-danger">Due today</span>
+  if (daysLeft <= 3) return <span className="badge badge-warning">Due in {daysLeft} d</span>
+  return <span className="badge badge-success">Due in {daysLeft} d</span>
+}
+
+/** Serious cases and their 15-day expedited reporting deadline, most urgent first. */
+function RegulatoryClockCard({ rows, nav }) {
+  return (
+    <section className="card">
+      <div className="card-header">
+        <div>
+          <h3 className="card-title">Regulatory clock</h3>
+          <p className="card-subtitle">Serious cases: 15 calendar days from the day the case became serious</p>
+        </div>
+      </div>
+      {rows.length > 0 ? (
+        <table className="table table-compact">
+          <thead>
+            <tr>
+              <th>Case</th>
+              <th>Drug · event</th>
+              <th>Due</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.case_id}>
+                <td>
+                  <button type="button" className="link mono" onClick={() => nav?.openCase(r.case_id)}>
+                    {r.case_id}
+                  </button>
+                </td>
+                <td>
+                  {r.suspect_drug ?? '—'} <span className="muted">· {r.event_pt ?? '—'}</span>
+                </td>
+                <td className="nowrap">{formatDate(r.expedited_due_date)}</td>
+                <td>{dueBadge(r.days_left)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <EmptyState title="No serious cases">Serious cases appear here with their reporting deadline.</EmptyState>
+      )}
+    </section>
+  )
+}
+
+const EVENT_TONE = {
+  ok: 'success',
+  loaded: 'success',
+  duplicate: 'neutral',
+  no_change: 'neutral',
+  skipped: 'neutral',
+  updated: 'success',
+  quarantined: 'danger',
+  error: 'danger',
+}
+
+/** The newest entries of the audit trail (ops.pipeline_events). */
+function ActivityCard({ rows, nav }) {
+  return (
+    <section className="card">
+      <div className="card-header">
+        <div>
+          <h3 className="card-title">Latest activity</h3>
+          <p className="card-subtitle">Newest pipeline events from the audit trail</p>
+        </div>
+        <button type="button" className="link" onClick={() => nav?.goTo('documents')}>
+          All documents →
+        </button>
+      </div>
+      {rows.length > 0 ? (
+        <ul className="activity-list">
+          {rows.map((e) => (
+            <li key={e.event_id}>
+              <span className="activity-stage">
+                <LayerDot layer={e.stage === 'replay' ? 'silver' : e.stage} />
+                {humanize(e.stage)}
+              </span>
+              <span className={`badge badge-${EVENT_TONE[e.status] ?? 'info'}`}>{humanize(e.status)}</span>
+              <span className="activity-text">
+                {e.doc_id ? (
+                  <button type="button" className="link" onClick={() => nav?.openDocument(e.doc_id)}>
+                    {e.file_name ?? `Document #${e.doc_id}`}
+                  </button>
+                ) : (
+                  <span>{e.message}</span>
+                )}
+              </span>
+              <span className="activity-time">{formatDateTime(e.created_at)}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <EmptyState title="No activity yet">Ingest a sample to see the pipeline events.</EmptyState>
+      )}
+    </section>
+  )
+}
+
+/** Named facts about the running service, with links to the API reference and the deck. */
+function ServiceCard() {
+  const health = useApi(api.health)
+  const dbx = useApi(api.databricksStatus)
+  const h = health.data ?? {}
+  const d = dbx.data ?? {}
+  const extractor = h.extractor === 'llm' ? `LLM (circuit ${h.llm_circuit ?? '?'}), rules fallback` : 'Rules (regex + dictionaries)'
+  const facts = [
+    ['API', h.status ? `FastAPI · ${h.status}` : '…'],
+    ['Database', h.status ? (h.db ? 'PostgreSQL 16 · connected' : 'PostgreSQL 16 · unreachable') : '…'],
+    ['Extractor', h.status ? extractor : '…'],
+    ['Databricks target', d.target ?? '…'],
+    ['Last sync', d.last?.last_synced_at ? formatDateTime(d.last.last_synced_at) : d.configured === false ? 'Not configured' : 'Not yet'],
+    ['Served from', window.location.host],
+  ]
+  return (
+    <section className="card">
+      <div className="card-header">
+        <div>
+          <h3 className="card-title">Service</h3>
+          <p className="card-subtitle">What is running behind this page</p>
+        </div>
+        <div className="service-links">
+          <a className="link" href="/api/docs" target="_blank" rel="noreferrer">
+            API reference ↗
+          </a>
+          <a className="link" href={DECK_ROUTE}>
+            Presentation ↗
+          </a>
+        </div>
+      </div>
+      <dl className="service-facts">
+        {facts.map(([label, value]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   )
 }
 
@@ -62,7 +217,7 @@ function DataTable({ columns, rows }) {
   )
 }
 
-function DashboardBody({ metrics }) {
+function DashboardBody({ metrics, nav }) {
   const k = metrics.kpis ?? {}
   const layers = metrics.layer_counts ?? {}
 
@@ -99,12 +254,27 @@ function DashboardBody({ metrics }) {
       )}
 
       <div className="kpi-row">
-        <StatTile label="Documents ingested" value={k.documents} layer="bronze" />
+        <StatTile
+          label="Documents ingested"
+          value={k.documents}
+          layer="bronze"
+          action={{ label: 'Documents', onClick: () => nav?.goTo('documents') }}
+        />
         <StatTile label="Duplicates blocked" value={k.duplicates_blocked} layer="bronze" note="same sha256, not re-processed" />
-        <StatTile label="Gold cases" value={k.cases} layer="gold" />
+        <StatTile label="Gold cases" value={k.cases} layer="gold" action={{ label: 'Cases', onClick: () => nav?.goTo('cases') }} />
         <StatTile label="Serious cases" value={k.serious_cases} note={k.cases ? `${percent(k.serious_cases ?? 0, k.cases)} of cases` : undefined} />
-        <StatTile label="Quarantined" value={k.quarantined} layer="quarantined" />
+        <StatTile
+          label="Quarantined"
+          value={k.quarantined}
+          layer="quarantined"
+          action={{ label: 'Review', onClick: () => nav?.goTo('quarantine') }}
+        />
         <StatTile label="Case versions" value={k.case_versions} layer="gold" note="SCD Type 2 rows" />
+      </div>
+
+      <div className="dash-grid">
+        <RegulatoryClockCard rows={metrics.regulatory_clock ?? []} nav={nav} />
+        <ActivityCard rows={metrics.latest_events ?? []} nav={nav} />
       </div>
 
       <div className="dash-grid">
@@ -224,15 +394,16 @@ function DashboardBody({ metrics }) {
   )
 }
 
-export default function DashboardTab() {
+export default function DashboardTab({ nav }) {
   const metrics = useApi(api.getMetrics)
   return (
     <div>
       <PageHeader title="Dashboard" subtitle="KPIs and breakdowns computed from the Gold layer's views.">
         <RefreshButton onClick={metrics.reload} loading={metrics.loading} />
       </PageHeader>
-      <AsyncView state={metrics}>{(m) => <DashboardBody metrics={m} />}</AsyncView>
-      <div style={{ marginTop: 24 }}>
+      <AsyncView state={metrics}>{(m) => <DashboardBody metrics={m} nav={nav} />}</AsyncView>
+      <div className="dash-grid" style={{ marginTop: 16 }}>
+        <ServiceCard />
         <DatabricksSyncCard />
       </div>
     </div>

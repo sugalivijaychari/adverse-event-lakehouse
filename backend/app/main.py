@@ -33,6 +33,10 @@ app = FastAPI(
     description="Unstructured adverse-event reports -> Bronze -> Silver -> Gold (PostgreSQL).",
     version="1.0.0",
     lifespan=lifespan,
+    # Under /api so the docs work through nginx and CloudFront, which only forward /api/*.
+    docs_url="/api/docs",
+    redoc_url=None,
+    openapi_url="/api/openapi.json",
 )
 
 

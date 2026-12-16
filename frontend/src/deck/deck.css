@@ -1,0 +1,471 @@
+/* The presentation at #/deck. Everything is prefixed dk- so it cannot clash with the app. */
+.dk-root {
+  --dk-ink: #0f1f2e;
+  --dk-paper: #f6f7f5;
+  --dk-line: #e2e5e1;
+  --dk-accent: #0f766e;
+  --dk-muted: #475569;
+  --dk-faint: #64748b;
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: #0b1622;
+  font-family: var(--font);
+  color: var(--dk-ink);
+}
+.dk-frame {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.dk-stage {
+  overflow: hidden;
+  transform-origin: top left;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+}
+.dk-clickable {
+  cursor: pointer;
+}
+
+/* Notes, progress and controls */
+.dk-notes {
+  max-height: 30vh;
+  flex-shrink: 0;
+  overflow-y: auto;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--dk-ink);
+  padding: 16px 24px;
+}
+.dk-notes-inner {
+  max-width: 900px;
+  margin: 0 auto;
+  color: #e2e8f0;
+  font-size: 15px;
+  line-height: 1.6;
+}
+.dk-notes-inner p {
+  margin: 8px 0 0;
+}
+.dk-notes-head {
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #5eead4;
+}
+.dk-progress {
+  height: 2px;
+  background: rgba(255, 255, 255, 0.1);
+}
+.dk-progress div {
+  height: 100%;
+  background: #14b8a6;
+  transition: width 0.2s;
+}
+.dk-footer {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 44px;
+  flex-shrink: 0;
+  padding: 0 12px;
+  font-size: 13px;
+}
+.dk-control {
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #cbd5e1;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.dk-control:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+.dk-control:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.dk-on {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+.dk-hint {
+  margin-left: auto;
+  margin-right: 12px;
+  color: #64748b;
+}
+.dk-count {
+  width: 56px;
+  text-align: center;
+  color: #cbd5e1;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 760px) {
+  .dk-hint {
+    visibility: hidden;
+  }
+}
+
+/* A light slide */
+.dk-slide {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: 40px 64px 30px;
+  background: var(--dk-paper);
+  color: var(--dk-ink);
+}
+.dk-slide-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 24px;
+}
+.dk-section {
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--dk-accent);
+}
+.dk-title {
+  margin: 6px 0 0;
+  font-size: 38px;
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+.dk-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.dk-caption {
+  margin: 0;
+  text-align: center;
+  font-size: 18px;
+  line-height: 1.4;
+  color: var(--dk-muted);
+}
+
+/* Diagram parts */
+.dk-canvas {
+  position: relative;
+  flex-shrink: 0;
+  margin: 0 auto;
+}
+.dk-wires {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.dk-node {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 14px;
+  border-radius: 12px;
+  text-align: center;
+}
+.dk-left {
+  align-items: flex-start;
+  text-align: left;
+}
+.dk-top {
+  justify-content: flex-start;
+  padding-top: 12px;
+}
+.dk-kicker {
+  margin-bottom: 2px;
+  font-size: 12.5px;
+  font-weight: 650;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--dk-faint);
+}
+.dk-node-title {
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.2;
+}
+.dk-node-sub {
+  margin-top: 4px;
+  font-size: 14.5px;
+  line-height: 1.35;
+  color: var(--dk-muted);
+}
+.dk-zone {
+  position: absolute;
+  border-radius: 16px;
+}
+.dk-zone-label {
+  position: absolute;
+  left: 14px;
+  top: 8px;
+  font-size: 12.5px;
+  font-weight: 650;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--dk-faint);
+}
+.dk-tag {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 0 6px;
+  white-space: nowrap;
+  font-size: 14px;
+  line-height: 1.2;
+  color: var(--dk-muted);
+  background: var(--dk-paper);
+}
+.dk-tag.dk-plain {
+  background: transparent;
+}
+.dk-legend {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.dk-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--dk-muted);
+}
+.dk-swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+}
+.dk-mark {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 3px;
+  aspect-ratio: 1;
+  padding: 4px 5px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.1);
+}
+.dk-mark span {
+  flex: 1;
+  border-radius: 1.5px;
+}
+
+/* Lists, tables and code inside nodes and slides */
+.dk-list {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14.5px;
+  line-height: 1.35;
+  color: var(--dk-muted);
+}
+.dk-list li {
+  position: relative;
+  padding-left: 14px;
+  margin-top: 5px;
+}
+.dk-list li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.55em;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.55;
+}
+.dk-mono {
+  font-family: var(--mono);
+}
+.dk-code {
+  margin: 0;
+  padding: 18px 20px;
+  border-radius: 12px;
+  background: var(--dk-ink);
+  color: #e2e8f0;
+  font-family: var(--mono);
+  font-size: 15px;
+  line-height: 1.55;
+  white-space: pre;
+}
+.dk-code .c {
+  color: #7dd3c0;
+}
+.dk-fields {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 7px 14px;
+  margin-top: 10px;
+  width: 100%;
+  font-size: 15px;
+  text-align: left;
+}
+.dk-fields dt {
+  color: var(--dk-faint);
+}
+.dk-fields dd {
+  margin: 0;
+  font-weight: 550;
+}
+.dk-new {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: #fde68a;
+}
+.dk-raw {
+  font-family: var(--mono);
+  font-size: 14px;
+  line-height: 1.65;
+  text-align: left;
+  color: #334155;
+}
+.dk-hl {
+  padding: 1px 3px;
+  border-radius: 3px;
+  border-bottom: 2px solid;
+}
+.dk-hl-drug {
+  background: #d5f2ef;
+  border-color: #0f8b8d;
+}
+.dk-hl-event {
+  background: #fde2e1;
+  border-color: #d64545;
+}
+.dk-hl-dose {
+  background: #dcebfb;
+  border-color: #2f6fb8;
+}
+.dk-hl-patient {
+  background: #ece4fb;
+  border-color: #6a4ce2;
+}
+.dk-hl-case {
+  background: #fdf0c9;
+  border-color: #b8860b;
+}
+.dk-table {
+  display: grid;
+  border: 1px solid var(--dk-line);
+  border-radius: 14px;
+  overflow: hidden;
+  background: #fff;
+  font-size: 17px;
+}
+.dk-table > div {
+  padding: 11px 18px;
+  border-top: 1px solid var(--dk-line);
+  line-height: 1.3;
+}
+.dk-table .dk-th {
+  border-top: 0;
+  background: #eef2f0;
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--dk-faint);
+}
+.dk-pill {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.dk-cards {
+  display: grid;
+  gap: 14px;
+}
+.dk-card {
+  padding: 14px 18px;
+  border: 1px solid var(--dk-line);
+  border-radius: 14px;
+  background: #fff;
+}
+.dk-card-title {
+  font-size: 18px;
+  font-weight: 650;
+}
+.dk-card-sub {
+  margin-top: 4px;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--dk-muted);
+}
+
+/* Dark slides (title and closing) */
+.dk-dark {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 100%;
+  height: 100%;
+  padding: 56px 64px;
+  background: var(--dk-ink);
+  color: #fff;
+}
+.dk-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 20px;
+  font-weight: 650;
+}
+.dk-eyebrow {
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #5eead4;
+}
+.dk-hero {
+  margin: 16px 0 0;
+  font-size: 54px;
+  font-weight: 650;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+}
+.dk-lede {
+  margin: 24px 0 0;
+  font-size: 21px;
+  line-height: 1.4;
+  color: #cbd5e1;
+}
+.dk-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.dk-chip {
+  padding: 6px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  font-size: 15px;
+  color: #e2e8f0;
+}
+.dk-glass {
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.06);
+}

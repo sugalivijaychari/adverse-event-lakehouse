@@ -12,7 +12,8 @@ this file in the assistant's context.
   domain. All data is synthetic and the drug names (Cardiolix, Oncovira, Hemavance, Neurexa,
   Immunora) are made up. There is no real patient data and no client name in the project.
 - Live app: https://ae-lakehouse.vijay.one. Presentation: /#/deck (16 slides, press N for
-  speaker notes). API reference (Swagger / OpenAPI): /api/docs.
+  speaker notes). API reference (Swagger / OpenAPI): /api/docs. Demo video: /#/video (8 minutes,
+  narrated, with chapters; the MP4 is served from S3 through CloudFront under /media/).
 - Code: https://github.com/sugalivijaychari/adverse-event-lakehouse (work on `develop`,
   releases merged into `main`, features on `feature/*` branches).
 

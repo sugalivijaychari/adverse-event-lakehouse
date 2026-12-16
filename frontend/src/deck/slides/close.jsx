@@ -97,7 +97,11 @@ export function ClosingSlide() {
             ae-lakehouse.vijay.one
           </h1>
           <p className="dk-lede">
-            The live app, with this deck at <span className="dk-mono">#/deck</span>. The code is on GitHub:{' '}
+            The live app, with this deck at <span className="dk-mono">#/deck</span> and an 8-minute{' '}
+            <a className="dk-mono dk-link" href="#/video">
+              demo video
+            </a>{' '}
+            at <span className="dk-mono">#/video</span>. The code is on GitHub:{' '}
             <a
               className="dk-mono dk-link"
               href="https://github.com/sugalivijaychari/adverse-event-lakehouse/tree/develop"

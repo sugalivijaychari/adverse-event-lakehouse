@@ -9,6 +9,7 @@ import DashboardTab from './components/DashboardTab.jsx'
 import SqlTab from './components/SqlTab.jsx'
 import AssistantWidget from './components/AssistantWidget.jsx'
 import DeckView from './deck/DeckView.jsx'
+import VideoPage, { VIDEO_ROUTE } from './components/VideoPage.jsx'
 import { DECK_ROUTE } from './deck/useDeck.js'
 
 const TABS = [
@@ -23,7 +24,7 @@ const TABS = [
 
 const MAX_RECENT_RESULTS = 10
 
-/** The presentation lives at #/deck (works on any static host, no router needed). */
+/** The presentation lives at #/deck and the demo video at #/video (works on any static host, no router needed). */
 function useHash() {
   const [hash, setHash] = useState(window.location.hash)
   useEffect(() => {
@@ -36,7 +37,9 @@ function useHash() {
 
 export default function App() {
   const hash = useHash()
-  return hash.startsWith(DECK_ROUTE) ? <DeckView /> : <Workspace />
+  if (hash.startsWith(DECK_ROUTE)) return <DeckView />
+  if (hash.startsWith(VIDEO_ROUTE)) return <VideoPage />
+  return <Workspace />
 }
 
 function Workspace() {
@@ -87,6 +90,9 @@ function Workspace() {
         </div>
         <div className="topbar-right">
           <span className="synthetic-note">Synthetic demo data</span>
+          <a className="deck-link" href={VIDEO_ROUTE}>
+            🎬 Demo video
+          </a>
           <a className="deck-link" href={DECK_ROUTE}>
             ▶ Presentation
           </a>

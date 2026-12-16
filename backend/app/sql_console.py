@@ -42,7 +42,7 @@ ORDER BY case_id;""",
     {
         "title": "Regulatory clock: 15-day expedited reporting",
         "query": """SELECT case_id, suspect_drug, event_pt, first_received,
-       expedited_due_date, reporting_route,
+       serious_since, expedited_due_date, reporting_route,
        expedited_due_date - CURRENT_DATE AS days_left
 FROM gold.v_regulatory_clock
 ORDER BY expedited_due_date NULLS LAST;""",

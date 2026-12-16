@@ -169,12 +169,22 @@ FROM gold.ae_case c
 GROUP BY 1;
 
 -- Regulatory clock: serious cases must reach regulators within 15 calendar days of first receipt.
+-- Day 0 of the 15-day clock = the date the company first held the information that made the
+-- case serious (ICH E2D), not the first receipt: a case that becomes serious on a follow-up
+-- starts its clock on that follow-up. Taken from the SCD2 history.
+-- (New columns go at the end so CREATE OR REPLACE VIEW works on existing databases.)
 CREATE OR REPLACE VIEW gold.v_regulatory_clock AS
-SELECT case_id,
-       suspect_drug,
-       event_pt,
-       is_serious,
-       first_received,
-       CASE WHEN is_serious THEN first_received + 15 END            AS expedited_due_date,
-       CASE WHEN is_serious THEN 'Expedited (15-day)' ELSE 'Periodic report' END AS reporting_route
-FROM gold.ae_case;
+SELECT c.case_id,
+       c.suspect_drug,
+       c.event_pt,
+       c.is_serious,
+       c.first_received,
+       CASE WHEN c.is_serious THEN s.serious_since + 15 END          AS expedited_due_date,
+       CASE WHEN c.is_serious THEN 'Expedited (15-day)' ELSE 'Periodic report' END AS reporting_route,
+       s.serious_since
+FROM gold.ae_case c
+LEFT JOIN LATERAL (
+    SELECT min(h.last_received) AS serious_since
+    FROM gold.ae_case_history h
+    WHERE h.case_id = c.case_id AND h.is_serious
+) s ON true;

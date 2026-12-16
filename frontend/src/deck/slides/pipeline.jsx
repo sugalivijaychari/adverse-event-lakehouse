@@ -1,4 +1,4 @@
-// Slides 5-8: the three layers in turn, then how quarantine and replay heal late data.
+// Slides 5-9: the three layers in turn (with how the rules extractor reads text), then how quarantine and replay heal late data.
 import { Canvas, Node, Tag, Wire, Wires } from '../diagram.jsx'
 import { Slide } from '../Slide.jsx'
 
@@ -106,6 +106,75 @@ export function SilverSlide() {
         </Node>
         <Node at={[810, 290]} size={[160, 140]} tone="gold" kicker="Pass" title="Merge into Gold" />
         <Node at={[992, 290]} size={[160, 140]} tone="alert" kicker="Fail" title="Quarantine" sub="with every reason" />
+      </Canvas>
+    </Slide>
+  )
+}
+
+const RULES = [
+  ['Dictionary', 'drug and event lists', [['velaprazine', 'Cardiolix'], ['black tarry stools', 'GI haemorrhage']]],
+  ['Pattern', 'regular expressions', [['67-year-old', 'age 67'], ['5 mg twice daily', 'dose']]],
+  ['Keyword', 'serious, outcome', [['admitted to hospital', 'Hospitalization'], ['improving', 'Recovering']]],
+  ['Negation', 'before a keyword', [['not hospitalised', 'not serious']]],
+]
+
+export function ExtractorSlide() {
+  return (
+    <Slide
+      section="Silver · extraction"
+      title="The rules extractor: dictionaries and patterns, no guessing"
+      legend={['outside', 'silver', 'alert']}
+      caption="An LLM (Amazon Bedrock) can do the same job behind a circuit breaker. If it is slow, down or switched off, these rules take over."
+    >
+      <Canvas height={430}>
+        <Wires>
+          <Wire points={[[300, 150], [340, 150]]} />
+          <Wire points={[[792, 150], [832, 150]]} />
+        </Wires>
+        <Node at={[0, 0]} size={[300, 300]} tone="outside" align="left" top kicker="The reporter's words">
+          <div className="dk-raw" style={{ marginTop: 8, fontSize: 13.5 }}>
+            A <span className="dk-hl dk-hl-patient">67-year-old</span> man was started on{' '}
+            <span className="dk-hl dk-hl-drug">Cardiolix</span> <span className="dk-hl dk-hl-dose">5 mg twice daily</span>.
+            He developed <span className="dk-hl dk-hl-event">black tarry stools</span> and was{' '}
+            <span className="dk-hl dk-hl-case">admitted to hospital</span>. He is{' '}
+            <span className="dk-hl dk-hl-case">improving</span>.
+          </div>
+        </Node>
+        <Node at={[340, 0]} size={[452, 300]} tone="silver" align="left" top kicker="Four kinds of rule">
+          <div className="dk-rules">
+            {RULES.map(([name, how, examples]) => (
+              <div key={name} className="dk-rule">
+                <div className="dk-rule-name">
+                  {name}
+                  <span>{how}</span>
+                </div>
+                <div className="dk-rule-examples">
+                  {examples.map(([words, field]) => (
+                    <div key={words}>
+                      <span className="dk-mono">{words}</span> → <b>{field}</b>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </Node>
+        <Node at={[832, 0]} size={[320, 300]} align="left" top kicker="Silver record">
+          <Fields
+            rows={[
+              ['Drug', 'Cardiolix'],
+              ['Event', 'GI haemorrhage'],
+              ['Dose', '5 mg twice daily'],
+              ['Age', '67'],
+              ['Serious', 'Hospitalization'],
+              ['Outcome', 'Recovering'],
+              ['Confidence', 'fields found ÷ 11'],
+            ]}
+          />
+        </Node>
+        <Node at={[0, 330]} size={[368, 100]} title="Same text, same answer" sub="deterministic and free; about 5 ms per report" />
+        <Node at={[392, 330]} size={[368, 100]} title="Every value traced" sub="the app highlights the words each field came from" />
+        <Node at={[784, 330]} size={[368, 100]} tone="alert" title="Unknown words: quarantine" sub="a new drug name is flagged for review, never guessed" />
       </Canvas>
     </Slide>
   )

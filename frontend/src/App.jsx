@@ -89,6 +89,9 @@ function Workspace() {
           <a className="deck-link" href={DECK_ROUTE}>
             ▶ Presentation
           </a>
+          <a className="deck-link" href="https://github.com/sugalivijaychari/adverse-event-lakehouse/tree/develop" target="_blank" rel="noreferrer">
+            GitHub ↗
+          </a>
           <HealthPill />
         </div>
       </header>

@@ -469,3 +469,46 @@
   border-radius: 16px;
   background: rgba(255, 255, 255, 0.06);
 }
+
+.dk-rules {
+  display: grid;
+  gap: 9px;
+  margin-top: 10px;
+  width: 100%;
+  text-align: left;
+}
+.dk-rule {
+  display: grid;
+  grid-template-columns: 118px 1fr;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #d5dbe2;
+}
+.dk-rule:first-child {
+  border-top: none;
+  padding-top: 0;
+}
+.dk-rule-name {
+  font-weight: 700;
+  font-size: 15px;
+}
+.dk-rule-name span {
+  display: block;
+  font-weight: 450;
+  font-size: 11.5px;
+  color: var(--dk-faint);
+  margin-top: 2px;
+}
+.dk-rule-examples {
+  font-size: 13px;
+  line-height: 1.55;
+}
+.dk-link {
+  color: #fff;
+  text-decoration: underline;
+  text-decoration-color: #5eead4;
+  text-underline-offset: 4px;
+}
+.dk-link:hover {
+  color: #5eead4;
+}

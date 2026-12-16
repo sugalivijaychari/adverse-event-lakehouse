@@ -98,9 +98,14 @@ export function ClosingSlide() {
           </h1>
           <p className="dk-lede">
             The live app, with this deck at <span className="dk-mono">#/deck</span>. The code is on GitHub:{' '}
-            <span className="dk-mono" style={{ color: '#fff' }}>
-              sugalivijaychari/adverse-event-lakehouse
-            </span>
+            <a
+              className="dk-mono dk-link"
+              href="https://github.com/sugalivijaychari/adverse-event-lakehouse/tree/develop"
+              target="_blank"
+              rel="noreferrer"
+            >
+              github.com/sugalivijaychari/adverse-event-lakehouse
+            </a>
             , branch <span className="dk-mono">develop</span>.
           </p>
         </div>

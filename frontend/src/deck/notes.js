@@ -26,6 +26,11 @@ export const NOTES = {
     'When a file arrives I take the sha256 of its bytes. If that hash is already in bronze.raw_documents, which has a unique index on it, the API returns the existing document and nothing else happens. That makes ingestion idempotent: a client can safely retry.',
     'Otherwise I store the raw bytes and the parsed text: for an email, the headers and the decoded body; for a PDF, the extracted text. Bronze rows are append-only, so they are the source of truth for any replay.',
   ],
+  extractor: [
+    'How does a rule-based extractor read free text? With four kinds of rule. Dictionaries: a product list maps a brand or generic name to the product and its therapeutic area, and an event list maps the reporter\'s own words to one standard term, so "GI bleeding", "black tarry stools" and "melaena" all become gastrointestinal haemorrhage. A diagnosis wins over a symptom.',
+    'Patterns are regular expressions for fields with a shape: the case ID AE-2026-0142, dates, "67-year-old", "5 mg twice daily", initials, country, including city to country. Keywords decide seriousness and outcome: "admitted to hospital" is Hospitalization, "improving" is Recovering. And a negation check looks just before each keyword, so "not hospitalised" does not make a case serious.',
+    'Confidence is the share of the eleven key fields found. The trade-off: rules are deterministic, free and explainable, but they only know the words in their lists. An unknown drug name sends the report to quarantine instead of producing wrong data. That is the gap an LLM fills: it understands phrasing it has never seen, which is why the LLM path exists, behind a circuit breaker with the rules as its fallback.',
+  ],
   silver: [
     'Silver turns text into fields. The default extractor is rules: regular expressions plus reference dictionaries for drug names and event terms. It also handles negation, so "not hospitalised" does not count as hospitalisation.',
     'It extracts eleven fields, and normalises them: the brand name maps to a generic name, and the verbatim words map to a standard event term, here "gastrointestinal haemorrhage".',

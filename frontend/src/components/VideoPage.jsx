@@ -7,7 +7,7 @@ import { DECK_ROUTE } from '../deck/useDeck.js'
 export const VIDEO_ROUTE = '#/video'
 const VIDEO_SRC = '/media/ae-lakehouse-explainer.mp4'
 const POSTER_SRC = '/media/ae-lakehouse-explainer-poster.jpg'
-const REPO_URL = 'https://github.com/sugalivijaychari/adverse-event-lakehouse/tree/develop'
+const REPO_URL = 'https://github.com/sugalivijaychari/adverse-event-lakehouse'
 
 // [seconds, title]: the video's chapters, from its narration timings.
 const CHAPTERS = [

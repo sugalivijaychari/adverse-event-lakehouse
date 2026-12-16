@@ -104,13 +104,13 @@ export function ClosingSlide() {
             at <span className="dk-mono">#/video</span>. The code is on GitHub:{' '}
             <a
               className="dk-mono dk-link"
-              href="https://github.com/sugalivijaychari/adverse-event-lakehouse/tree/develop"
+              href="https://github.com/sugalivijaychari/adverse-event-lakehouse"
               target="_blank"
               rel="noreferrer"
             >
               github.com/sugalivijaychari/adverse-event-lakehouse
             </a>
-            , branch <span className="dk-mono">develop</span>.
+            , branch <span className="dk-mono">main</span>.
           </p>
         </div>
         <div className="dk-glass" style={{ padding: '22px 24px' }}>

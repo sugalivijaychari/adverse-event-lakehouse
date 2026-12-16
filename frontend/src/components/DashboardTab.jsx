@@ -176,7 +176,7 @@ function ServiceCard() {
           <a className="link" href={DECK_ROUTE}>
             Presentation ↗
           </a>
-          <a className="link" href="https://github.com/sugalivijaychari/adverse-event-lakehouse/tree/develop" target="_blank" rel="noreferrer">
+          <a className="link" href="https://github.com/sugalivijaychari/adverse-event-lakehouse" target="_blank" rel="noreferrer">
             GitHub ↗
           </a>
         </div>

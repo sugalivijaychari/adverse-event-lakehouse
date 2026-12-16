@@ -111,6 +111,14 @@ ADMIN_TOKEN=local-test docker compose up -d --build
 python scripts/smoke_test.py http://localhost:8000 --reset-token local-test   # 25 end-to-end checks
 ```
 
+Each sample has a **View** button that shows the original file (the email, the call note, the PDF itself) and the text the pipeline will read, before you ingest it.
+
+For a live demo with documents the app has never seen, generate a fresh set and drag them onto the upload area (11 → 17). The folder is git-ignored; its README says what each file shows:
+
+```bash
+pip install fpdf2 && python scripts/make_demo_inbox.py   # writes demo-inbox/
+```
+
 Unit tests for extraction (no database needed):
 
 ```bash

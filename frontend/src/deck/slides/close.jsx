@@ -97,16 +97,20 @@ export function ClosingSlide() {
             ae-lakehouse.vijay.one
           </h1>
           <p className="dk-lede">
-            The live app, with this deck at <span className="dk-mono">#/deck</span>. The code is on GitHub:{' '}
+            The live app, with this deck at <span className="dk-mono">#/deck</span> and an 8-minute{' '}
+            <a className="dk-mono dk-link" href="#/video">
+              demo video
+            </a>{' '}
+            at <span className="dk-mono">#/video</span>. The code is on GitHub:{' '}
             <a
               className="dk-mono dk-link"
-              href="https://github.com/sugalivijaychari/adverse-event-lakehouse/tree/develop"
+              href="https://github.com/sugalivijaychari/adverse-event-lakehouse"
               target="_blank"
               rel="noreferrer"
             >
               github.com/sugalivijaychari/adverse-event-lakehouse
             </a>
-            , branch <span className="dk-mono">develop</span>.
+            , branch <span className="dk-mono">main</span>.
           </p>
         </div>
         <div className="dk-glass" style={{ padding: '22px 24px' }}>

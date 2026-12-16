@@ -3,15 +3,18 @@ from __future__ import annotations
 
 import json
 import logging
+import time
+from typing import Literal
 from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import PurePath
 
-from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.responses import Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
-from . import databricks_sync, read_api, sql_console
+from . import assistant, databricks_sync, read_api, sql_console
+from .assistant import usage as assistant_usage
 from .config import settings
 from .db import init_db, pool
 from .extraction.llm import breaker
@@ -51,7 +54,8 @@ def health():
         db_ok = False
     return {"status": "ok" if db_ok else "degraded", "db": db_ok,
             "extractor": settings.extractor, "llm_provider": settings.llm_provider,
-            "llm_model": settings.llm_model, "llm_circuit": breaker.state()}
+            "llm_model": settings.llm_model, "llm_circuit": breaker.state(),
+            "assistant": assistant.enabled()}
 
 
 # --------------------------------------------------------------- ingestion ----
@@ -191,6 +195,81 @@ def run_sql(req: SqlRequest):
         return sql_console.run_query(req.query)
     except sql_console.QueryError as exc:
         raise HTTPException(400, str(exc)) from exc
+
+
+# ---------------------------------------------------------------- assistant ----
+class AskRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=1000)
+
+
+class ChatMessage(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=4000)
+
+
+class ChatRequest(BaseModel):
+    messages: list[ChatMessage] = Field(min_length=1, max_length=20)
+
+
+def _session(x_session_id: str | None) -> str:
+    if not assistant_usage.valid_session(x_session_id):
+        raise HTTPException(400, "Missing or invalid X-Session-Id header")
+    return x_session_id
+
+
+@app.get("/api/assistant/usage")
+def assistant_usage_left(x_session_id: str | None = Header(None)):
+    """Questions this browser session has left, per feature."""
+    session = _session(x_session_id)
+    left = {f: assistant_usage.remaining(f, session) for f in assistant_usage.FEATURES}
+    return {"enabled": assistant.enabled(), "limit": settings.assistant_session_limit,
+            "remaining": left, "model": settings.anthropic_model}
+
+
+def _answer(feature: str, question: str, call, request: Request, session: str) -> dict:
+    if not assistant.enabled():
+        raise HTTPException(503, "The AI assistant is not configured on this server")
+    client = assistant_usage.client_hash(request.headers.get("x-forwarded-for"),
+                                         request.client.host if request.client else None)
+    try:
+        log_id, left = assistant_usage.reserve(feature, session, client, question)
+    except assistant_usage.LimitReached as exc:
+        raise HTTPException(429, str(exc)) from exc
+    t0 = time.monotonic()
+    out = None
+    try:
+        out = call()
+        return {**{k: v for k, v in out.items() if k != "usage"},
+                "queries": [{"query": q["query"], "error": q.get("error")} for q in out["queries"]],
+                "remaining": left, "limit": settings.assistant_session_limit,
+                "latency_ms": int((time.monotonic() - t0) * 1000)}
+    except assistant.AssistantError as exc:
+        raise HTTPException(502, str(exc)) from exc
+    except Exception as exc:  # Anthropic API errors, timeouts
+        logging.getLogger(__name__).warning("assistant failed: %s", exc)
+        raise HTTPException(502, "Claude could not answer right now. Please try again.") from exc
+    finally:
+        assistant_usage.finish(
+            log_id, ok=out is not None, answer=out["answer"] if out else None,
+            queries=[q["query"] for q in out["queries"]] if out else [],
+            usage=out["usage"] if out else None, latency_ms=int((time.monotonic() - t0) * 1000))
+
+
+@app.post("/api/assistant/sql")
+def assistant_sql(req: AskRequest, request: Request, x_session_id: str | None = Header(None)):
+    """Plain-English question -> Claude writes and runs read-only SQL -> answer + result table."""
+    session = _session(x_session_id)
+    return _answer("sql", req.question, lambda: assistant.ask_sql(req.question), request, session)
+
+
+@app.post("/api/assistant/chat")
+def assistant_chat(req: ChatRequest, request: Request, x_session_id: str | None = Header(None)):
+    """Project assistant: answers questions about this project, with live data via SQL."""
+    session = _session(x_session_id)
+    if req.messages[-1].role != "user":
+        raise HTTPException(400, "The last message must be the user's question")
+    history = [m.model_dump() for m in req.messages]
+    return _answer("chat", req.messages[-1].content, lambda: assistant.chat(history), request, session)
 
 
 # -------------------------------------------------------------- Databricks ----

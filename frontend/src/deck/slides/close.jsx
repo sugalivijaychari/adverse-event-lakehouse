@@ -33,7 +33,7 @@ const NEXT = [
   'Log-based CDC from source systems (Debezium or AWS DMS)',
   'Unity Catalog: lineage, and masking of patient data',
   'MedDRA coding, and E2B(R3) submission to regulators',
-  'LLM extraction with human review and an evaluation set',
+  'Human review of AI extractions, and a larger evaluation set',
   'RDS or Aurora, ECS, Terraform, monitoring and alerts',
   'GxP validation: 21 CFR Part 11 audit trail and e-signatures',
 ]

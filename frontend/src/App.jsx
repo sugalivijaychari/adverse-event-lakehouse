@@ -7,6 +7,7 @@ import CasesTab from './components/CasesTab.jsx'
 import QuarantineTab from './components/QuarantineTab.jsx'
 import DashboardTab from './components/DashboardTab.jsx'
 import SqlTab from './components/SqlTab.jsx'
+import AssistantWidget from './components/AssistantWidget.jsx'
 import DeckView from './deck/DeckView.jsx'
 import { DECK_ROUTE } from './deck/useDeck.js'
 
@@ -126,6 +127,8 @@ function Workspace() {
         {tab === 'dashboard' && <DashboardTab nav={nav} />}
         {tab === 'sql' && <SqlTab />}
       </main>
+
+      <AssistantWidget />
     </div>
   )
 }

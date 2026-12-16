@@ -55,13 +55,24 @@ async function request(path, options = {}) {
   return body
 }
 
-function postJson(path, payload) {
+function postJson(path, payload, headers = {}) {
   return request(path, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...headers },
     body: payload === undefined ? undefined : JSON.stringify(payload),
   })
 }
+
+// One id per browser tab: the AI assistant's question limits are counted against it.
+function sessionId() {
+  let id = sessionStorage.getItem('ae-session')
+  if (!id) {
+    id = crypto.randomUUID ? crypto.randomUUID() : `s-${Date.now()}-${Math.random().toString(36).slice(2)}`
+    sessionStorage.setItem('ae-session', id)
+  }
+  return id
+}
+const sessionHeader = () => ({ 'X-Session-Id': sessionId() })
 
 export const api = {
   health: () => request('/health'),
@@ -93,6 +104,11 @@ export const api = {
   // SQL console
   sqlExamples: () => request('/sql/examples'),
   runSql: (query) => postJson('/sql', { query }),
+
+  // AI assistant (Claude): plain-English SQL and the project chat
+  assistantUsage: () => request('/assistant/usage', { headers: sessionHeader() }),
+  askSql: (question) => postJson('/assistant/sql', { question }, sessionHeader()),
+  chat: (messages) => postJson('/assistant/chat', { messages }, sessionHeader()),
 
   // Databricks (Gold -> Delta, watermark CDC)
   databricksStatus: () => request('/databricks/status'),

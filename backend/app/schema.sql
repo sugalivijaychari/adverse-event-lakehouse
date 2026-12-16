@@ -201,3 +201,22 @@ LEFT JOIN LATERAL (
     FROM gold.ae_case_history h
     WHERE h.case_id = c.case_id AND h.is_serious
 ) s ON true;
+
+-- AI assistant: one row per question. Enforces the usage limits and is the audit trail of
+-- every answer (question, queries run, tokens, latency). Visitors are a salted IP hash.
+CREATE TABLE IF NOT EXISTS ops.assistant_log (
+    log_id        BIGSERIAL PRIMARY KEY,
+    feature       TEXT        NOT NULL CHECK (feature IN ('sql', 'chat')),
+    session_id    TEXT        NOT NULL,
+    client_hash   TEXT        NOT NULL,
+    question      TEXT        NOT NULL,
+    queries       TEXT[]      NOT NULL DEFAULT '{}',
+    answer        TEXT,
+    ok            BOOLEAN     NOT NULL DEFAULT false,
+    input_tokens  INT,
+    output_tokens INT,
+    latency_ms    INT,
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS assistant_log_session_idx ON ops.assistant_log (session_id, feature);
+CREATE INDEX IF NOT EXISTS assistant_log_created_idx ON ops.assistant_log (created_at);

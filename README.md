@@ -8,7 +8,7 @@ relational database**, using a **Medallion (Bronze → Silver → Gold)** pipeli
 > All data in this repository is synthetic and every product name is fictional.
 
 **Stack:** Python · FastAPI · PostgreSQL 16 · React (Vite) · Docker Compose · AWS EC2 (ap-south-1) ·
-Amazon Bedrock (optional LLM extraction) · Databricks (SQL Statement API, Delta Lake, Auto Loader, MERGE, Change Data Feed, Lakeflow)
+Claude Opus 5.5 via the Anthropic API (extraction, plain-English SQL, project assistant) · Databricks (SQL Statement API, Delta Lake, Auto Loader, MERGE, Change Data Feed, Lakeflow)
 
 ---
 
@@ -72,7 +72,7 @@ flowchart LR
 | Bad / incomplete document | Validation rules → `silver.quarantine` with readable reasons. |
 | Follow-up arrives before its initial report | Quarantined as late-arriving data; **Replay from Bronze** applies initial reports first, then by received date, and heals it. |
 | Older report processed after a newer one | Sequenced by received date: a late report only fills gaps, never overwrites newer facts. |
-| LLM outage / throttling | Circuit breaker: after 2 failures Bedrock is skipped for 5 minutes and the rule-based extractor is used. |
+| LLM outage / throttling | Circuit breaker: after 2 failures Claude is skipped for 5 minutes and the rule-based extractor is used. Answers are cached by text hash, so a replay never calls Claude again. |
 | Reprocessing after a logic change | `POST /api/pipeline/replay` rebuilds Silver and Gold deterministically (case ids are derived, not random). |
 | Concurrent updates to one case | `SELECT … FOR UPDATE` on the current version row. |
 | Ad-hoc SQL on a public demo | Separate non-superuser `analyst` role, read-only transactions, 3 s timeout, single statement, row cap. |
@@ -127,12 +127,27 @@ Unit tests for extraction (no database needed):
 cd backend && pip install -r requirements-dev.txt && python -m pytest -q
 ```
 
-### LLM extraction (optional)
+### LLM extraction (Claude)
 
-Set `EXTRACTOR=auto` to extract with **Amazon Bedrock** (Claude, forced tool use → typed JSON) and fall
-back to rules on any failure. The default model is the India-only inference profile
-`in.anthropic.claude-haiku-4-5-20251001-v1:0` (data stays in Indian AWS regions). The rule-based extractor
-is the default because it is deterministic, free and explainable.
+`EXTRACTOR` picks the extractor: `rules`, `claude` (Anthropic API, needs `ANTHROPIC_API_KEY`),
+`bedrock` (Amazon Bedrock) or `auto` (Claude if a key is set, else Bedrock). The Claude extractor
+(`backend/app/extraction/claude_api.py`) uses structured output, so the answer must match a typed schema,
+and the event term must come from the same controlled list the rules use. The answer is then mapped
+through the same dictionaries, cached in `ops.llm_extractions` by a hash of the text, and the rules take
+over whenever Claude fails (circuit breaker). Measured on the 17 test documents: 15 identical to the rules,
+2 with extra facts the text supports; about 2-6 s and $0.012 per document.
+
+### AI assistant
+
+* **SQL tab → Ask in plain English:** Claude writes PostgreSQL, runs it through the read-only console,
+  fixes it if it fails, and answers in a sentence. The query lands in the editor.
+* **Ask AI (bottom right):** answers questions about the project from `backend/app/assistant/project_facts.md`,
+  this README and the schema, and runs read-only SQL for live numbers.
+
+Both use one tool, `run_sql`, behind the `analyst` login (SELECT only, 3 s timeout). The project knowledge is
+prompt-cached. Limits (`ASSISTANT_*` settings): 20 questions per browser session for each feature, 60 per
+visitor per hour, 300 per day for the site. Every question is logged in `ops.assistant_log`, which the
+public SQL console cannot read.
 
 ## Deploy (AWS, Mumbai)
 
@@ -174,8 +189,8 @@ To enable the sync, set `DATABRICKS_HOST`, `DATABRICKS_TOKEN` and `DATABRICKS_WA
   window functions); writing it directly keeps it visible and tunable.
 * **Medallion layers as PostgreSQL schemas** — the same contract as a lakehouse, at MVP scale. The
   Databricks notebook shows how the same layers look on Delta Lake when volume grows.
-* **Rules first, LLM optional** — regulated data needs explainable, reproducible results; the LLM
-  adds recall on messy text, the rules guarantee the pipeline never stops.
+* **Claude first, rules always** — Claude adds recall on messy text; its output is typed, mapped to the
+  same controlled vocabulary and cached, and the rules guarantee the pipeline never stops.
 
 ## What production would add
 

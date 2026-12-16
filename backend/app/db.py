@@ -57,6 +57,8 @@ def _ensure_analyst_role(conn) -> None:
     conn.execute(sql.SQL("GRANT SELECT ON ALL TABLES IN SCHEMA {} TO analyst").format(schemas))
     # raw_bytes can be large; the analyst does not need it.
     conn.execute("REVOKE SELECT ON bronze.raw_documents FROM analyst")
+    # Visitors' questions are not for the public SQL console.
+    conn.execute("REVOKE SELECT ON ops.assistant_log FROM analyst")
     conn.execute(
         """
         GRANT SELECT (doc_id, file_name, content_type, source_channel, sha256,

@@ -26,6 +26,12 @@ class Settings:
     bedrock_model_id: str = os.getenv(
         "BEDROCK_MODEL_ID", "in.anthropic.claude-haiku-4-5-20251001-v1:0"
     )
+    # AI assistant (SQL tab "Ask" and the chat bubble). Needs ANTHROPIC_API_KEY.
+    assistant_enabled: bool = os.getenv("ASSISTANT_ENABLED", "true").lower() != "false"
+    assistant_effort: str = os.getenv("ASSISTANT_EFFORT", "low")
+    assistant_session_limit: int = int(os.getenv("ASSISTANT_SESSION_LIMIT", "20"))  # per feature
+    assistant_hourly_limit: int = int(os.getenv("ASSISTANT_HOURLY_LIMIT", "60"))    # per visitor
+    assistant_daily_limit: int = int(os.getenv("ASSISTANT_DAILY_LIMIT", "300"))     # whole site
     admin_token: str = os.getenv("ADMIN_TOKEN", "")
     # Optional: push Gold changes to Databricks via the SQL Statement Execution API.
     databricks_host: str = os.getenv("DATABRICKS_HOST", "")

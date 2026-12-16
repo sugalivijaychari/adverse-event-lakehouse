@@ -22,6 +22,7 @@ from ..reference_data import (
     standardise_event,
 )
 from . import claude_api
+from .claude_api import PREFERRED_TERMS
 from .llm import breaker, extract_llm
 from .rules import extract_rules, parse_date
 
@@ -102,6 +103,8 @@ def _normalise_llm(raw: dict) -> dict:
     product, generic, _ = find_product(raw.get("suspect_drug"))
     verbatim = raw.get("event_verbatim")
     _, event_pt = standardise_event(verbatim)
+    # Dictionary first (deterministic), then the model's pick from the same controlled list.
+    event_pt = event_pt or (raw.get("event_term") if raw.get("event_term") in PREFERRED_TERMS else None)
     criteria = [c for c in (raw.get("seriousness_criteria") or []) if c in SERIOUSNESS_CRITERIA]
     age = raw.get("patient_age")
     report_type = raw.get("report_type") if raw.get("report_type") in ("initial", "follow_up") else "initial"
@@ -124,7 +127,8 @@ def _normalise_llm(raw: dict) -> dict:
         "drug_generic": generic,
         "dose_text": raw.get("dose_text"),
         "event_verbatim": verbatim,
-        "event_pt": event_pt or (verbatim.strip().capitalize() if verbatim else None),
+        # A follow-up's unmapped wording ("the bleed") must not overwrite the case's coded term.
+        "event_pt": event_pt or (verbatim.strip().capitalize() if verbatim and report_type == "initial" else None),
         "onset_date": parse_date(raw.get("onset_date")),
         "is_serious": True if criteria else (False if report_type == "initial" else None),
         "seriousness_criteria": criteria,

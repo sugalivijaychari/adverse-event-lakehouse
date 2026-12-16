@@ -92,6 +92,9 @@ function Workspace() {
           <a className="deck-link" href="https://github.com/sugalivijaychari/adverse-event-lakehouse/tree/develop" target="_blank" rel="noreferrer">
             GitHub ↗
           </a>
+          <a className="deck-link" href="/api/docs" target="_blank" rel="noreferrer" title="Interactive OpenAPI (Swagger) reference">
+            API docs ↗
+          </a>
           <HealthPill />
         </div>
       </header>

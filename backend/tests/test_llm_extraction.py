@@ -84,3 +84,18 @@ def test_rules_mode_never_calls_the_llm(monkeypatch):
                         lambda text: pytest.fail("LLM called in rules mode"))
     _, method, _ = extraction.extract("Cardiolix 5 mg, black tarry stools")
     assert method == "rules"
+
+
+def test_follow_up_wording_does_not_overwrite_the_coded_event(claude_mode, monkeypatch):
+    monkeypatch.setattr(extraction.claude_api, "extract_claude", lambda text: {
+        **CLAUDE_01, "report_type": "follow_up", "event_verbatim": "the bleed", "event_term": None})
+    record, _, _ = extraction.extract("follow-up text")
+    assert record["event_pt"] is None                        # Gold keeps the existing term
+
+
+def test_model_term_is_used_when_the_dictionary_misses(claude_mode, monkeypatch):
+    monkeypatch.setattr(extraction.claude_api, "extract_claude", lambda text: {
+        **CLAUDE_01, "event_verbatim": "bleeding ulcer in the duodenum",
+        "event_term": "Gastrointestinal haemorrhage"})
+    record, _, _ = extraction.extract("text")
+    assert record["event_pt"] == "Gastrointestinal haemorrhage"

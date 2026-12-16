@@ -23,7 +23,7 @@ const FLOW = [
     title: 'Silver',
     tagline: 'Extract · validate · normalize',
     items: [
-      'Extract fields with an LLM, rule-based fallback',
+      'Extract fields with Claude (structured output), rules as fallback',
       'Validate ICH E2D minimum criteria: patient, reporter, suspect drug, adverse event',
       'Normalize drug names and event terms',
       'Failures go to Quarantine',
@@ -54,6 +54,7 @@ const RELIABILITY = [
   'Quarantine instead of drop: invalid reports are kept with their reasons',
   'Transactional Silver + Gold writes: a case is never half-updated',
   'LLM circuit breaker: after repeated failures, extraction falls back to rules',
+  'LLM answers cached by content hash: a replay gives the same result and is not billed again',
   'Audit trail: every stage writes an event with status and duration',
 ]
 

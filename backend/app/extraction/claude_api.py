@@ -13,10 +13,13 @@ import anthropic
 from pydantic import BaseModel, Field
 
 from ..config import settings
-from ..reference_data import OUTCOMES, REPORTER_TYPES, SERIOUSNESS_CRITERIA
+from ..reference_data import EVENT_TERMS, OUTCOMES, REPORTER_TYPES, SERIOUSNESS_CRITERIA
+
+# The controlled vocabulary of preferred event terms (the same list the rules map to).
+PREFERRED_TERMS = tuple(dict.fromkeys(term for _, term, _ in EVENT_TERMS))
 
 # Bump when the instructions or the schema change: cached answers are keyed on it.
-PROMPT_VERSION = "2026-12-17.1"
+PROMPT_VERSION = "2026-12-17.2"
 
 SYSTEM = """You are a pharmacovigilance case-intake specialist. Read one adverse event
 report and return its fields in the required JSON structure.
@@ -24,10 +27,14 @@ report and return its fields in the required JSON structure.
 Rules:
 - Use only facts stated in the document. Use null when a field is not stated; never guess.
 - Dates must be YYYY-MM-DD. Numeric dates like 03/11/2026 are day/month/year.
-- report_type is "follow_up" only if the document is follow-up information for an existing case.
+- report_type is "follow_up" only if the document adds new information about the patient's course
+  for a case that was already reported. A corrected or re-sent copy of a report (the same
+  information with errors fixed) is "initial".
 - case_id: the case reference exactly as written (for example AE-2026-0142), or null.
 - suspect_drug: the product name as written in the document. Do not substitute another product.
 - event_verbatim: the reporter's own words for the main adverse event, copied from the text.
+- event_term: the preferred term from the allowed list that names the main event, or null if
+  none fits. Do not choose a term for a symptom the document does not describe.
 - seriousness_criteria: only criteria the document affirms ("not hospitalised" is NOT Hospitalization).
 - outcome: the patient's latest status, if stated.
 - confidence: 0 to 1, how sure you are that the fields are complete and correct.
@@ -48,6 +55,7 @@ class AdverseEventFields(BaseModel):
     suspect_drug: Optional[str]
     dose_text: Optional[str]
     event_verbatim: Optional[str] = Field(description="Reporter's exact words for the main event")
+    event_term: Optional[Literal[PREFERRED_TERMS]]  # type: ignore[valid-type]
     onset_date: Optional[str] = Field(description="YYYY-MM-DD")
     seriousness_criteria: list[Literal[SERIOUSNESS_CRITERIA]]  # type: ignore[valid-type]
     outcome: Optional[Literal[OUTCOMES]]  # type: ignore[valid-type]

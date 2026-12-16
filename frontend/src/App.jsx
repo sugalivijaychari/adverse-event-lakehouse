@@ -7,6 +7,7 @@ import CasesTab from './components/CasesTab.jsx'
 import QuarantineTab from './components/QuarantineTab.jsx'
 import DashboardTab from './components/DashboardTab.jsx'
 import SqlTab from './components/SqlTab.jsx'
+import AssistantWidget from './components/AssistantWidget.jsx'
 import DeckView from './deck/DeckView.jsx'
 import { DECK_ROUTE } from './deck/useDeck.js'
 
@@ -92,6 +93,9 @@ function Workspace() {
           <a className="deck-link" href="https://github.com/sugalivijaychari/adverse-event-lakehouse/tree/develop" target="_blank" rel="noreferrer">
             GitHub ↗
           </a>
+          <a className="deck-link" href="/api/docs" target="_blank" rel="noreferrer" title="Interactive OpenAPI (Swagger) reference">
+            API docs ↗
+          </a>
           <HealthPill />
         </div>
       </header>
@@ -123,6 +127,8 @@ function Workspace() {
         {tab === 'dashboard' && <DashboardTab nav={nav} />}
         {tab === 'sql' && <SqlTab />}
       </main>
+
+      <AssistantWidget />
     </div>
   )
 }

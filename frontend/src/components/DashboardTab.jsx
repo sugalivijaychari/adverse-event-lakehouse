@@ -150,7 +150,10 @@ function ServiceCard() {
   const dbx = useApi(api.databricksStatus)
   const h = health.data ?? {}
   const d = dbx.data ?? {}
-  const extractor = h.extractor === 'llm' ? `LLM (circuit ${h.llm_circuit ?? '?'}), rules fallback` : 'Rules (regex + dictionaries)'
+  const provider = { anthropic: 'Claude (Anthropic API)', bedrock: 'Claude (Amazon Bedrock)' }[h.llm_provider]
+  const extractor = provider
+    ? `${provider} · ${h.llm_model} · circuit ${h.llm_circuit ?? '?'} · rules fallback`
+    : 'Rules (regex + dictionaries)'
   const facts = [
     ['API', h.status ? `FastAPI · ${h.status}` : '…'],
     ['Database', h.status ? (h.db ? 'PostgreSQL 16 · connected' : 'PostgreSQL 16 · unreachable') : '…'],

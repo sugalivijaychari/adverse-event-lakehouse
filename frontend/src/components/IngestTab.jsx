@@ -6,6 +6,7 @@ import { PageHeader, RefreshButton } from './PageHeader.jsx'
 import { AsyncView, EmptyState, ErrorBox } from './Status.jsx'
 import { ResultStatusBadge } from './Badge.jsx'
 import { MiniTracker, StageTracker } from './StageTracker.jsx'
+import { SamplePreview } from './SamplePreview.jsx'
 
 const ACCEPTED_EXTENSIONS = ['.eml', '.txt', '.pdf', '.json']
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024 // matches nginx client_max_body_size
@@ -129,6 +130,7 @@ export default function IngestTab({ results, onResult, nav }) {
   const [selectedKey, setSelectedKey] = useState(null) // which recent result is shown in full
   const [sourceChannel, setSourceChannel] = useState('')
   const [replaySummary, setReplaySummary] = useState(null)
+  const [previewSample, setPreviewSample] = useState(null) // sample shown in the View panel
 
   // Shared wrapper for every button that calls the pipeline
   async function run(busyKey, action) {
@@ -222,14 +224,19 @@ export default function IngestTab({ results, onResult, nav }) {
                           {s.size_bytes != null && <span className="muted"> · {formatBytes(s.size_bytes)}</span>}
                         </div>
                       </div>
-                      <button
-                        type="button"
-                        className="btn btn-primary btn-sm"
-                        onClick={() => ingestSample(s.name)}
-                        disabled={busy !== null}
-                      >
-                        {busy === s.name ? 'Ingesting…' : 'Ingest'}
-                      </button>
+                      <div className="sample-actions">
+                        <button type="button" className="btn btn-sm" onClick={() => setPreviewSample(s)}>
+                          View
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-primary btn-sm"
+                          onClick={() => ingestSample(s.name)}
+                          disabled={busy !== null}
+                        >
+                          {busy === s.name ? 'Ingesting…' : 'Ingest'}
+                        </button>
+                      </div>
                     </li>
                   ))}
                 </ul>
@@ -277,6 +284,19 @@ export default function IngestTab({ results, onResult, nav }) {
           )}
         </div>
       </div>
+
+      {previewSample && (
+        <SamplePreview
+          sample={previewSample}
+          busy={busy === previewSample.name}
+          onIngest={() => {
+            const name = previewSample.name
+            setPreviewSample(null) // close the panel so the pipeline result is visible
+            ingestSample(name)
+          }}
+          onClose={() => setPreviewSample(null)}
+        />
+      )}
     </div>
   )
 }

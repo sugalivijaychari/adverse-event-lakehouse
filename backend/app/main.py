@@ -8,12 +8,14 @@ from datetime import datetime
 from pathlib import PurePath
 
 from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
+from fastapi.responses import Response
 from pydantic import BaseModel
 
 from . import databricks_sync, read_api, sql_console
 from .config import settings
 from .db import init_db, pool
 from .extraction.llm import breaker
+from .parsing import extract_text
 from .pipeline.run import replay_all, run_document
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -76,11 +78,35 @@ def list_samples():
     return out
 
 
-@app.post("/api/samples/{name}/ingest")
-def ingest_sample(name: str):
+def _sample_path(name: str):
     if name not in {item["name"] for item in _manifest()}:  # allow-list: no path traversal
         raise HTTPException(404, "Unknown sample")
-    return run_document(name, (settings.samples_dir / name).read_bytes())
+    return settings.samples_dir / name
+
+
+@app.post("/api/samples/{name}/ingest")
+def ingest_sample(name: str):
+    return run_document(name, _sample_path(name).read_bytes())
+
+
+@app.get("/api/samples/{name}/preview")
+def preview_sample(name: str):
+    """A sample as the source system sends it (raw file) and the text the pipeline will extract from it."""
+    data = _sample_path(name).read_bytes()
+    text, content_type = extract_text(name, data)
+    binary = content_type == "application/pdf"
+    return {"name": name, "content_type": content_type, "size_bytes": len(data),
+            "raw": None if binary else data.decode("utf-8", errors="replace"),
+            "extracted_text": text}
+
+
+@app.get("/api/samples/{name}/file")
+def sample_file(name: str):
+    """The original sample file, shown inline (PDF in the browser's viewer, everything else as plain text)."""
+    path = _sample_path(name)
+    media = "application/pdf" if path.suffix.lower() == ".pdf" else "text/plain; charset=utf-8"
+    return Response(path.read_bytes(), media_type=media, headers={
+        "Content-Disposition": f'inline; filename="{name}"', "X-Content-Type-Options": "nosniff"})
 
 
 @app.post("/api/pipeline/replay")

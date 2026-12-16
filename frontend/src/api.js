@@ -69,6 +69,8 @@ export const api = {
   // Ingest
   listSamples: () => request('/samples'),
   ingestSample: (name) => postJson(`/samples/${encodeURIComponent(name)}/ingest`),
+  samplePreview: (name) => request(`/samples/${encodeURIComponent(name)}/preview`),
+  sampleFileUrl: (name) => `/api/samples/${encodeURIComponent(name)}/file`,
   uploadDocument: (file, sourceChannel) => {
     const form = new FormData()
     form.append('file', file)

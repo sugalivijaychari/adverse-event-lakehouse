@@ -1,0 +1,8 @@
+fastapi>=0.115,<1
+uvicorn[standard]>=0.30
+python-multipart>=0.0.9
+psycopg[binary]>=3.2,<4
+psycopg-pool>=3.2,<4
+pypdf>=5.0
+python-dateutil>=2.9
+boto3>=1.35

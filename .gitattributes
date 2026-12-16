@@ -1,0 +1,5 @@
+# Keep LF line endings so shell scripts and SQL run unchanged on the Linux EC2 host
+* text=auto eol=lf
+*.pdf binary
+*.png binary
+*.jpg binary

@@ -1,0 +1,12 @@
+MEDICAL INFORMATION CALL CENTRE - CALL LOG
+Call date: 30/10/2026 14:22
+Agent: CC-117
+Intake ref: AE-2026-0143
+Caller: Oncology nurse (on behalf of treating physician), Pune, India
+
+Notes:
+Caller reports pt S.M., 58 yo female on Oncovira (trastelimab) 200 mg every 3 weeks for lung cancer, cycle 4 given 20/10/2026.
+Pt developed severe diarrhoea with abdominal cramps from 27/10/2026, approx 6-7 stools/day.
+Managed as outpatient with oral steroids, not hospitalised.
+Symptoms still ongoing at time of call.
+Caller asked about restarting treatment - referred to treating oncologist.

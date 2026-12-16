@@ -1,0 +1,52 @@
+[
+  {
+    "name": "01_email_initial_cardiolix.eml",
+    "title": "Physician email: GI bleed on Cardiolix",
+    "note": "Initial report, serious (hospitalization) -> new Gold case AE-2026-0142 v1"
+  },
+  {
+    "name": "02_call_center_initial_oncovira.txt",
+    "title": "Call-centre log: diarrhoea on Oncovira",
+    "note": "Initial report, non-serious (\"not hospitalised\" is negated) -> case AE-2026-0143 v1"
+  },
+  {
+    "name": "03_pdf_form_hemavance.pdf",
+    "title": "PDF form: neutropenia on Hemavance",
+    "note": "Semi-structured PDF (labelled fields) -> case AE-2026-0144 v1"
+  },
+  {
+    "name": "04_portal_message_neurexa.txt",
+    "title": "Patient portal message: dizziness on Neurexa",
+    "note": "Consumer report with no case reference -> system assigns a deterministic case id"
+  },
+  {
+    "name": "05_call_center_resent_oncovira.txt",
+    "title": "Same call log re-sent after an outage",
+    "note": "Different bytes, same facts -> lands in Bronze, but Gold says 'no change' (hash match)"
+  },
+  {
+    "name": "06_email_followup_cardiolix.eml",
+    "title": "Physician follow-up: patient recovered, bleed life-threatening",
+    "note": "CDC: AE-2026-0142 -> v2 (outcome + seriousness criteria change, SCD2 keeps v1)"
+  },
+  {
+    "name": "07_call_center_followup_oncovira.txt",
+    "title": "Call-centre follow-up: patient admitted with colitis",
+    "note": "CDC: AE-2026-0143 becomes SERIOUS -> starts the 15-day regulatory clock"
+  },
+  {
+    "name": "08_email_missing_product.eml",
+    "title": "Family member email: rash, product unknown",
+    "note": "Fails ICH E2D minimum criteria (no suspect product) -> quarantine"
+  },
+  {
+    "name": "09_fax_followup_before_initial_immunora.txt",
+    "title": "Fax follow-up that arrives BEFORE its initial report",
+    "note": "Late-arriving data: case AE-2026-0199 unknown -> quarantined, not dropped"
+  },
+  {
+    "name": "10_email_initial_immunora.eml",
+    "title": "Physician email: the missing initial report for AE-2026-0199",
+    "note": "Creates the case; then click 'Replay pipeline from Bronze' to heal sample 09"
+  }
+]

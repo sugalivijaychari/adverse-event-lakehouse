@@ -136,6 +136,19 @@ CREATE TABLE IF NOT EXISTS ops.pipeline_events (
 );
 CREATE INDEX IF NOT EXISTS ix_pipeline_events_doc ON ops.pipeline_events (doc_id);
 
+-- LLM answers keyed by content hash, model and prompt version: replays reuse them,
+-- so the same Bronze text always gets the same Silver record and is never billed twice.
+CREATE TABLE IF NOT EXISTS ops.llm_extractions (
+    text_sha256     TEXT        NOT NULL,
+    provider        TEXT        NOT NULL,   -- anthropic | bedrock
+    model           TEXT        NOT NULL,
+    prompt_version  TEXT        NOT NULL,
+    fields          JSONB       NOT NULL,   -- the model's raw structured answer
+    latency_ms      INTEGER,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (text_sha256, model, prompt_version)
+);
+
 -- Watermark for pushing Gold changes to downstream targets (e.g. Databricks Delta).
 CREATE TABLE IF NOT EXISTS ops.sync_state (
     target          TEXT        PRIMARY KEY,

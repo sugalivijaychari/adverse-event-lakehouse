@@ -50,7 +50,8 @@ def health():
     except Exception:
         db_ok = False
     return {"status": "ok" if db_ok else "degraded", "db": db_ok,
-            "extractor": settings.extractor, "llm_circuit": breaker.state()}
+            "extractor": settings.extractor, "llm_provider": settings.llm_provider,
+            "llm_model": settings.llm_model, "llm_circuit": breaker.state()}
 
 
 # --------------------------------------------------------------- ingestion ----

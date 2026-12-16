@@ -24,6 +24,9 @@ services:
       ANALYST_PASSWORD: ${ANALYST_PASSWORD:-analyst-local}
       ANALYST_DATABASE_URL: postgresql://analyst:${ANALYST_PASSWORD:-analyst-local}@db:5432/aelake
       EXTRACTOR: ${EXTRACTOR:-rules}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-opus-5-5}
+      ANTHROPIC_EFFORT: ${ANTHROPIC_EFFORT:-low}
       AWS_REGION: ${AWS_REGION:-ap-south-1}
       BEDROCK_MODEL_ID: ${BEDROCK_MODEL_ID:-in.anthropic.claude-haiku-4-5-20251001-v1:0}
       ADMIN_TOKEN: ${ADMIN_TOKEN:-}

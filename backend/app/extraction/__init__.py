@@ -1,7 +1,16 @@
-"""Extraction entry point: LLM first (if enabled), rule-based fallback always available."""
+"""Extraction entry point: LLM first (if enabled), rule-based fallback always available.
+
+Order for each document: (1) a cached LLM answer for the same text, model and prompt
+version, (2) a live LLM call if the circuit breaker is closed, (3) the rules. Caching
+keeps replays reproducible and free: the same Bronze text always gets the same answer.
+"""
 from __future__ import annotations
 
+import hashlib
 import logging
+import time
+
+from psycopg.types.json import Jsonb
 
 from ..config import settings
 from ..reference_data import (
@@ -12,28 +21,80 @@ from ..reference_data import (
     normalise_country,
     standardise_event,
 )
+from . import claude_api
 from .llm import breaker, extract_llm
 from .rules import extract_rules, parse_date
 
 log = logging.getLogger(__name__)
 
+PROVIDER_LABEL = {"anthropic": "Claude via the Anthropic API", "bedrock": "Claude via Amazon Bedrock"}
+BEDROCK_PROMPT_VERSION = "bedrock-1"
+
 
 def extract(text: str) -> tuple[dict, str, list[str]]:
     """Return (record, method, notes). method is 'llm' or 'rules'."""
     notes: list[str] = []
-    if settings.extractor in ("auto", "bedrock"):
+    provider = settings.llm_provider
+    if provider:
+        model, version = _model_and_version(provider)
+        key = hashlib.sha256(text.encode("utf-8")).hexdigest()
+        cached = _cache_get(key, model, version)
+        if cached is not None:
+            notes.append(f"{PROVIDER_LABEL[provider]} ({model}): cached answer for identical text")
+            return _normalise_llm(cached), "llm", notes
         if breaker.allow():
+            t0 = time.perf_counter()
             try:
-                record = _normalise_llm(extract_llm(text))
+                raw = claude_api.extract_claude(text) if provider == "anthropic" else extract_llm(text)
+                record = _normalise_llm(raw)
                 breaker.record_success()
-                return record, "llm", notes
             except Exception as exc:  # any LLM failure must never stop the pipeline
                 breaker.record_failure()
                 log.warning("LLM extraction failed, falling back to rules: %s", exc)
                 notes.append(f"LLM unavailable ({type(exc).__name__}); used rule-based fallback")
+            else:
+                ms = int((time.perf_counter() - t0) * 1000)
+                _cache_put(key, provider, model, version, raw, ms)
+                notes.append(f"Extracted by {PROVIDER_LABEL[provider]} ({model}) in {ms / 1000:.1f} s")
+                return record, "llm", notes
         else:
             notes.append("LLM circuit breaker open; used rule-based fallback")
     return extract_rules(text), "rules", notes
+
+
+def _model_and_version(provider: str) -> tuple[str, str]:
+    if provider == "anthropic":
+        return settings.anthropic_model, claude_api.PROMPT_VERSION
+    return settings.bedrock_model_id, BEDROCK_PROMPT_VERSION
+
+
+def _cache_get(key: str, model: str, version: str) -> dict | None:
+    try:
+        from ..db import pool
+        with pool.connection() as conn:
+            row = conn.execute(
+                "SELECT fields FROM ops.llm_extractions "
+                "WHERE text_sha256 = %s AND model = %s AND prompt_version = %s",
+                (key, model, version),
+            ).fetchone()
+        return row["fields"] if row else None
+    except Exception as exc:  # the cache is an optimisation, never a dependency
+        log.warning("LLM cache read skipped: %s", exc)
+        return None
+
+
+def _cache_put(key: str, provider: str, model: str, version: str, raw: dict, ms: int) -> None:
+    try:
+        from ..db import pool
+        with pool.connection() as conn:
+            conn.execute(
+                "INSERT INTO ops.llm_extractions "
+                "(text_sha256, provider, model, prompt_version, fields, latency_ms) "
+                "VALUES (%s, %s, %s, %s, %s, %s) ON CONFLICT DO NOTHING",
+                (key, provider, model, version, Jsonb(raw), ms),
+            )
+    except Exception as exc:
+        log.warning("LLM cache write skipped: %s", exc)
 
 
 def _normalise_llm(raw: dict) -> dict:

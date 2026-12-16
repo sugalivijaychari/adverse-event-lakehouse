@@ -1,0 +1,11 @@
+MEDICAL INFORMATION CALL CENTRE - CALL LOG
+Call date: 18/11/2026 11:05
+Agent: CC-204
+Intake ref: AE-2026-0143
+Report type: Follow-up
+Caller: Oncology nurse, Pune, India
+
+Notes:
+Follow-up report for case AE-2026-0143 (pt S.M.).
+Diarrhoea worsened despite oral steroids; pt was admitted to hospital on 05/11/2026 with immune-mediated colitis and dehydration, treated with IV steroids.
+Discharged 12/11/2026, now improving. Oncovira on hold.
